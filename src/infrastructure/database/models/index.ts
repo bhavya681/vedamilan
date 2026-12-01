@@ -22,6 +22,7 @@ export {
 } from "./relationship-journey";
 export { SituationalProfile } from "./situational-alignment";
 export { GrahaLearningProgress } from "./graha-learning-progress";
+export { PrashnaQuery } from "./prashna-query";
 export { Chat, Message } from "./chat";
 export { Notification, Plan, Subscription, Payment } from "./billing-notifications";
 export {

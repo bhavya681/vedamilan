@@ -91,6 +91,8 @@ export const dashboardNav: NavItem[] = [
     modes: ["astrology"],
   },
   { title: "Gochar", href: routes.astrologyGochar, group: "Today", modes: ["astrology"] },
+  { title: "Hora Kundali", href: routes.astrologyHora, group: "Today", modes: ["astrology"] },
+  { title: "Prashna Kundali", href: routes.astrologyPrashna, group: "Today", modes: ["astrology"] },
   { title: "Calendar", href: routes.calendar, group: "Today", modes: ["astrology"] },
   { title: "Horizon", href: routes.astrologyNorthHorizon, group: "Today", modes: ["astrology"] },
 

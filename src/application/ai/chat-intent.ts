@@ -19,6 +19,7 @@ export type QuestionIntent =
   | "career"
   | "timing"
   | "compatibility"
+  | "prashna"
   | "product"
   | "wisdom"
   | "unknown";
@@ -36,6 +37,8 @@ const TIMING_RE =
 
 const PRODUCT_RE =
   /\b(vedamilan|how (do|does|to)|sign ?up|login|premium|billing|profile|photo|match|shortlist)/i;
+
+const PRASHNA_RE = /\b(prashna|horary|question chart|prashna kundali|प्रश्न)\b/i;
 
 const GREETING_RE = /^(hi|hello|hey|namaste|namaskar|good (morning|afternoon|evening)|hola)\b/i;
 
@@ -55,7 +58,8 @@ export function classifyQuestionIntent(message: string): QuestionIntent {
   if (THANKS_RE.test(q) && q.length < 40) return "thanks";
   if (IDENTITY_RE.test(q)) return "identity";
   if (MATH_RE.test(q.replace(/\s+/g, " ").trim())) return "math";
-  if (PRODUCT_RE.test(q) && !ASTRO_RE.test(q)) return "product";
+  if (PRODUCT_RE.test(q) && !ASTRO_RE.test(q) && !PRASHNA_RE.test(q)) return "product";
+  if (PRASHNA_RE.test(q)) return "prashna";
   if (RELATIONSHIP_RE.test(q) || /\bcompat/.test(q)) return "relationship";
   if (CAREER_RE.test(q)) return "career";
   if (TIMING_RE.test(q) && (ASTRO_RE.test(q) || TIMING_RE.test(q))) return "timing";
@@ -79,6 +83,7 @@ export function needsAstrologyTools(intent: QuestionIntent): boolean {
     intent === "career" ||
     intent === "timing" ||
     intent === "compatibility" ||
+    intent === "prashna" ||
     intent === "unknown"
   );
 }

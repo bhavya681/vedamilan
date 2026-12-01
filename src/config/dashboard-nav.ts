@@ -65,6 +65,8 @@ export const dashboardNavIcons: Record<string, LucideIcon> = {
   [routes.horoscope]: Sunrise,
   [routes.astrologyPanchanga]: CalendarDays,
   [routes.astrologyNorthHorizon]: Eclipse,
+  [routes.astrologyHora]: Clock,
+  [routes.astrologyPrashna]: Compass,
   [routes.calendar]: CalendarRange,
   [routes.gochar]: Orbit,
   [routes.astrologyGochar]: Orbit,
@@ -184,6 +186,8 @@ export function isDashboardNavActive(pathname: string, href: string) {
   }
   if (href === routes.astrologyNorthHorizon)
     return matchesPath(pathname, routes.astrologyNorthHorizon);
+  if (href === routes.astrologyHora) return matchesPath(pathname, routes.astrologyHora);
+  if (href === routes.astrologyPrashna) return matchesPath(pathname, routes.astrologyPrashna);
   if (href === routes.astrologyPlanetStrength)
     return matchesPath(pathname, routes.astrologyPlanetStrength);
   if (href === routes.astrologyShadbala) return matchesPath(pathname, routes.astrologyShadbala);

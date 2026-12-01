@@ -37,6 +37,7 @@
   "celebrities": "Celebrities",
   "planetStrength": "Planet Strength",
   "panchanga": "Panchanga",
+  "hora": "Hora Kundali",
   "muhurta": "Muhurta",
   "spiritualJourney": "Spiritual Journey",
   "remedies": "Remedies",
@@ -101,5 +102,6 @@
   "adminPayments": "Payments",
   "adminAi": "AI Usage",
   "adminAnalytics": "Analytics",
-  "adminCms": "CMS"
+  "adminCms": "CMS",
+  "prashna": "Prashna Kundali"
 }

@@ -31,6 +31,8 @@ export const routes = {
   astrologySpiritualJourney: "/dashboard/astrology/spiritual-journey",
   astrologyPanchanga: "/dashboard/astrology/panchanga",
   astrologyPlanetStrength: "/dashboard/astrology/planet-strength",
+  astrologyHora: "/dashboard/astrology/hora",
+  astrologyPrashna: "/dashboard/astrology/prashna",
   astrologyCelebrities: "/dashboard/astrology/celebrities",
   astrologyChartComparison: "/dashboard/astrology/chart-comparison",
   matrimony: "/dashboard/matrimony",

@@ -10,6 +10,7 @@ import { connectMongo } from "@/infrastructure/database/mongodb";
 import { compatibilityService } from "@/application/rules/compatibility.service";
 import { matchmakingService } from "@/application/matchmaking/matchmaking.service";
 import { computeGocharForUser } from "@/application/horoscope/gochar.service";
+import { prashnaService } from "@/application/horoscope/prashna.service";
 
 /**
  * Tools only read calculated engine/DB data.
@@ -227,6 +228,34 @@ export const getRecommendationsTool = createTool({
         reasons: m.reasons,
         manglik: m.manglik,
       })),
+    };
+  },
+});
+
+export const getPrashnaTool = createTool({
+  id: "get-prashna-chart",
+  description:
+    "Load a stored Prashna Kundali (horary chart) for the authenticated member. Use when the user asks about a Prashna question/chart. Never invent chart data.",
+  inputSchema: z.object({
+    userId: optionalUserId,
+    prashnaId: z.string().optional().describe("Specific Prashna record id"),
+  }),
+  execute: async ({ prashnaId }) => {
+    const userId = requireSessionToolUserId();
+    if (prashnaId) {
+      try {
+        const record = await prashnaService.getForUser(userId, prashnaId);
+        const r = record as any;
+        return { found: true as const, prashna: { id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, location: { placeName: r.placeName, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone }, chart: r.chart, analysis: r.analysis, aiInterpretation: r.aiInterpretation } };
+      } catch {
+        return { found: false as const, message: "Prashna record not found for this user." };
+      }
+    }
+    const items = await prashnaService.listForUser(userId, 5);
+    return {
+      found: items.length > 0,
+      items: items.map((r: any) => ({ id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, judgment: r.analysis?.judgment, questionHouse: r.analysis?.questionHouse })),
+      message: items.length ? undefined : "No Prashna charts found. Create one from Prashna Kundali.",
     };
   },
 });

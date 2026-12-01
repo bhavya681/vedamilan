@@ -94,6 +94,8 @@ describe("astrology sidebar groups", () => {
       "Predictions",
       "Panchanga",
       "Gochar",
+      "Hora Kundali",
+      "Prashna Kundali",
       "Calendar",
       "Horizon",
     ]);

@@ -71,6 +71,16 @@ const LIFE_AREAS = [
 
 const ADVANCED_AREAS = [
   {
+    title: "Hora Kundali",
+    href: routes.astrologyHora,
+    hint: "D2 Hora chart and planetary hora timing",
+  },
+  {
+    title: "Prashna Kundali",
+    href: routes.astrologyPrashna,
+    hint: "Ask a question and get a chart for that moment",
+  },
+  {
     title: "Planet Strength",
     href: routes.astrologyPlanetStrength,
     hint: "Dignity, house, and retrograde analysis",

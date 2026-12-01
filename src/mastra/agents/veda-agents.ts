@@ -7,6 +7,7 @@ import {
   getHoroscopeTool,
   getMarriageTimingTool,
   getProfileTool,
+  getPrashnaTool,
   getRecommendationsTool,
 } from "../tools/veda-tools";
 
@@ -62,6 +63,7 @@ export const astrologerGuruAgent = new Agent({
   name: "AI Guru",
   instructions: `${GURU_PERSONA}
 When the question is about Kundli, planets, dashas, yogas, doshas, timing, career-from-chart, or relationships: call get-horoscope-chart (and get-gochar-transits / get-marriage-timing / get-compatibility-report when relevant) before stating facts.
+When the question is about Prashna Kundali / horary / a specific question chart: call get-prashna-chart before stating facts.
 When the question is general (math, greetings, product help, non-astrology): answer directly — do not call astrology tools.
 Use get-profile-summary only when lifestyle context helps an astrology answer.
 ${EXPLAIN_ONLY_RULES}`,
@@ -72,6 +74,7 @@ ${EXPLAIN_ONLY_RULES}`,
     getMarriageTimingTool,
     getCompatibilityTool,
     getProfileTool,
+    getPrashnaTool,
   },
 });
 
@@ -106,6 +109,7 @@ VOICE:
     getMarriageTimingTool,
     getCompatibilityTool,
     getProfileTool,
+    getPrashnaTool,
   },
 });
 
