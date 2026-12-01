@@ -6,6 +6,7 @@ import {
   resolveAllowedCandidateUserId,
 } from "@/application/ai/ai-tool-context";
 import { Horoscope, Dasha, Profile } from "@/infrastructure/database/models";
+import { type PrashnaQueryDocument } from "@/infrastructure/database/models/prashna-query";
 import { connectMongo } from "@/infrastructure/database/mongodb";
 import { compatibilityService } from "@/application/rules/compatibility.service";
 import { matchmakingService } from "@/application/matchmaking/matchmaking.service";
@@ -245,7 +246,7 @@ export const getPrashnaTool = createTool({
     if (prashnaId) {
       try {
         const record = await prashnaService.getForUser(userId, prashnaId);
-        const r = record as any;
+        const r = record as PrashnaQueryDocument;
         return { found: true as const, prashna: { id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, location: { placeName: r.placeName, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone }, chart: r.chart, analysis: r.analysis, aiInterpretation: r.aiInterpretation } };
       } catch {
         return { found: false as const, message: "Prashna record not found for this user." };
@@ -254,7 +255,7 @@ export const getPrashnaTool = createTool({
     const items = await prashnaService.listForUser(userId, 5);
     return {
       found: items.length > 0,
-      items: items.map((r: any) => ({ id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, judgment: r.analysis?.judgment, questionHouse: r.analysis?.questionHouse })),
+      items: items.map((r: PrashnaQueryDocument) => ({ id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, judgment: r.analysis?.judgment, questionHouse: r.analysis?.questionHouse })),
       message: items.length ? undefined : "No Prashna charts found. Create one from Prashna Kundali.",
     };
   },
