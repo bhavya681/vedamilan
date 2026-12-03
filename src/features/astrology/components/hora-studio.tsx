@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Clock, MapPin, RefreshCw, Sunrise, Sunset } from "lucide-react";
+import { Calendar, Clock, MapPin, RefreshCw, Sun, Sunrise, Sunset, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/premium-cards";
 import { Badge } from "@/components/ui/badge";
 import { PanelSkeleton } from "@/components/ui/page-skeletons";
 import { EmptyState } from "@/components/layout/page-shell";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBirthPlace } from "@/hooks/use-birth-place";
 import { NorthIndianKundli, SouthIndianKundli } from "@/features/horoscope/components/kundli-charts";
 import type { NorthChartData, SouthChartData } from "@/features/horoscope/components/kundli-charts";
@@ -28,6 +28,7 @@ type D2Response = {
 };
 
 type HoraSlot = { index: number; lord: string; start: string; end: string; startTs: number; endTs: number; isDay: boolean; isCurrent: boolean; quality: string; traditionalUse: string };
+type SubHoraSlot = { index: number; lord: string; start: string; end: string; startTs: number; endTs: number; isCurrent: boolean };
 type PlanetaryHoraResponse = {
   type: "PLANETARY_HORA"; date: string; timezone: string;
   location: { latitude: number; longitude: number; placeName?: string | null; source: string };
@@ -35,7 +36,24 @@ type PlanetaryHoraResponse = {
   dayLord: string; currentHora: HoraSlot | null; nextHora: HoraSlot | null; dayHoras: HoraSlot[]; nightHoras: HoraSlot[]; disclaimer: string;
 };
 
+const HORA_SEQUENCE: string[] = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"];
+
 function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function formatTs(ts: number, timezone: string) {
+  return new Intl.DateTimeFormat("en-IN", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(ts));
+}
+
+function computeSubHoras(slot: HoraSlot, timezone: string): SubHoraSlot[] {
+  const startLordIdx = HORA_SEQUENCE.indexOf(slot.lord);
+  const duration = (slot.endTs - slot.startTs) / 7;
+  return Array.from({ length: 7 }, (_, i) => {
+    const lord = HORA_SEQUENCE[(startLordIdx + i) % 7]!;
+    const s = Math.round(slot.startTs + i * duration);
+    const e = Math.round(slot.startTs + (i + 1) * duration);
+    return { index: i + 1, lord, start: formatTs(s, timezone), end: formatTs(e, timezone), startTs: s, endTs: e, isCurrent: false };
+  });
+}
 
 export function HoraStudio() {
   const [tab, setTab] = useState("d2");
@@ -47,6 +65,7 @@ export function HoraStudio() {
   const [hora, setHora] = useState<PlanetaryHoraResponse | null>(null);
   const [horaLoading, setHoraLoading] = useState(false);
   const [horaError, setHoraError] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<HoraSlot | null>(null);
 
   const loadD2 = async () => {
     setD2Loading(true); setD2Error(null);
@@ -79,6 +98,13 @@ export function HoraStudio() {
   useEffect(() => { if (tab === "hora") void loadHora(); }, [tab, place.latitude, place.longitude, place.timezone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const horaTable = useMemo(() => hora ? [...hora.dayHoras, ...hora.nightHoras] : [], [hora]);
+
+  const currentSubHorasBase = useMemo(() => {
+    if (!hora?.currentHora || !hora.timezone) return [];
+    return computeSubHoras(hora.currentHora, hora.timezone);
+  }, [hora]);
+
+  const currentSubHoras = currentSubHorasBase.map((s) => ({ ...s }));
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-4">
@@ -171,10 +197,46 @@ export function HoraStudio() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <GlassCard className="p-4"><p className="text-xs text-muted-foreground flex items-center gap-1"><Sunrise className="size-3.5" /> Sunrise</p><p className="font-display text-xl">{hora.sunrise.time}</p></GlassCard>
               <GlassCard className="p-4"><p className="text-xs text-muted-foreground flex items-center gap-1"><Sunset className="size-3.5" /> Sunset</p><p className="font-display text-xl">{hora.sunset.time}</p></GlassCard>
-              <GlassCard className="p-4"><p className="text-xs text-muted-foreground">Day Lord</p><p className="font-display text-xl">{hora.dayLord}</p></GlassCard>
+              <GlassCard className="p-4"><p className="text-xs text-muted-foreground flex items-center gap-1"><Sun className="size-3.5" /> Day Lord</p><p className="font-display text-xl">{hora.dayLord}</p></GlassCard>
               <GlassCard className="p-4"><p className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="size-3.5" /> Current Hora</p><p className="font-display text-xl">{hora.currentHora?.lord || "—"}</p><p className="text-xs text-muted-foreground">{hora.currentHora ? `${hora.currentHora.start} – ${hora.currentHora.end}` : "Outside calculated range"}</p></GlassCard>
               <GlassCard className="p-4"><p className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="size-3.5" /> Upcoming Hora</p><p className="font-display text-xl">{hora.nextHora?.lord || "—"}</p><p className="text-xs text-muted-foreground">{hora.nextHora ? `${hora.nextHora.start} – ${hora.nextHora.end}` : "No further hora in range"}</p></GlassCard>
             </div>
+
+            {hora.currentHora && (
+              <GlassCard className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-lg flex items-center gap-2"><Moon className="size-4" /> Sub-Hora — {hora.currentHora.lord}</h3>
+                    <p className="text-xs text-muted-foreground">Each {hora.currentHora.lord} hora divides into 7 sub-horas.</p>
+                  </div>
+                  <Button size="sm" onClick={() => setSelectedSlot(null)} variant="outline">All horas</Button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-muted-foreground border-b border-border/40">
+                        <th className="py-2 pr-3">#</th>
+                        <th className="py-2 pr-3">Sub-Hora Lord</th>
+                        <th className="py-2 pr-3">Start</th>
+                        <th className="py-2 pr-3">End</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentSubHoras.map((s) => (
+                        <tr key={s.index} className="border-b border-border/20">
+                          <td className="py-2 pr-3">{s.index}</td>
+                          <td className="py-2 pr-3 font-medium">{s.lord}</td>
+                          <td className="py-2 pr-3">{s.start}</td>
+                          <td className="py-2 pr-3">{s.end}</td>
+                          <td className="py-2 text-muted-foreground">Sub-hora {s.index}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </GlassCard>
+            )}
 
             <GlassCard className="p-4 space-y-3">
               <div className="flex items-center justify-between"><h3 className="font-display text-lg">24 Hora Timeline</h3><Badge variant="outline">{hora.date}</Badge></div>
@@ -183,7 +245,7 @@ export function HoraStudio() {
                   <thead><tr className="text-left text-muted-foreground border-b border-border/40"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Hora Lord</th><th className="py-2 pr-3">Start</th><th className="py-2 pr-3">End</th><th className="py-2 pr-3">Phase</th><th className="py-2">Good For</th></tr></thead>
                   <tbody>
                     {horaTable.map((s) => (
-                      <tr key={`${s.isDay ? "d" : "n"}-${s.index}`} className={cn("border-b border-border/20", s.isCurrent && "bg-gold/10")}>
+                      <tr key={`${s.isDay ? "d" : "n"}-${s.index}`} className={cn("border-b border-border/20 cursor-pointer hover:bg-surface/30 transition-colors", s.isCurrent && "bg-gold/10", selectedSlot?.index === s.index && selectedSlot.isDay === s.isDay && "ring-1 ring-gold")} onClick={() => setSelectedSlot(s.isCurrent || selectedSlot?.index === s.index && selectedSlot.isDay === s.isDay ? null : s)}>
                         <td className="py-2 pr-3">{s.index}</td>
                         <td className="py-2 pr-3 font-medium">{s.lord} {s.isCurrent ? <Badge className="ml-1" variant="default">Now</Badge> : null}</td>
                         <td className="py-2 pr-3">{s.start}</td>

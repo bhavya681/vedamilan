@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, MapPin, MessageSquare, RefreshCw, Trash2 } from "lucide-react";
+import { Clock, MapPin, MessageSquare, RefreshCw, Trash2, Star, Activity, ShieldAlert, LayoutList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/premium-cards";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { PanelSkeleton } from "@/components/ui/page-skeletons";
 import { EmptyState } from "@/components/layout/page-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useBirthPlace } from "@/hooks/use-birth-place";
 import { NorthIndianKundli, SouthIndianKundli } from "@/features/horoscope/components/kundli-charts";
 import type { NorthChartData, SouthChartData } from "@/features/horoscope/components/kundli-charts";
@@ -39,6 +40,10 @@ type PrashnaChart = {
     isRetrograde: boolean;
     dignity: string | null;
   }>;
+  houseLords?: Record<string, string>;
+  yogas?: Array<{ code: string; name: string; category: string; strength: number; description: string }>;
+  doshas?: Array<{ code: string; name: string; present: boolean; severity: string; notes: string }>;
+  manglikStatus?: string;
 };
 
 type PrashnaAnalysis = {
@@ -69,10 +74,21 @@ function nowLocalInput() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function computeAtmakaraka(planets: PrashnaChart["planets"]) {
+  if (!planets) return null;
+  const classical = planets.filter((p) => ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"].includes(p.planet));
+  if (classical.length === 0) return null;
+  return classical.reduce((best, p) => {
+    const deg = p.longitude % 30;
+    return deg > best.deg ? { planet: p.planet, sign: p.sign, house: p.house, deg, nakshatra: p.nakshatra } : best;
+  }, { planet: "", sign: "", house: 0, deg: -1, nakshatra: "" } as { planet: string; sign: string; house: number; deg: number; nakshatra: string });
+}
+
 export function PrashnaStudio() {
   const { place, setPlace } = useBirthPlace();
   const [question, setQuestion] = useState("");
   const [category, setCategory] = useState<PrashnaCategory>("General Questions");
+  const [useCurrentTime, setUseCurrentTime] = useState(true);
   const [askedAt, setAskedAt] = useState(nowLocalInput());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +120,7 @@ export function PrashnaStudio() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          question: question.trim(), category, localDateTime: askedAt,
+          question: question.trim(), category, localDateTime: useCurrentTime ? undefined : askedAt,
           timezone: place.timezone || "Asia/Kolkata", latitude: lat, longitude: lon, placeName: place.placeName,
         }),
       });
@@ -140,6 +156,8 @@ export function PrashnaStudio() {
   };
 
   const a = current?.analysis;
+  const chart = current?.chart;
+  const ak = computeAtmakaraka(chart?.planets);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
@@ -157,8 +175,16 @@ export function PrashnaStudio() {
             </select>
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="size-3.5" /> Question time</label>
-            <input type="datetime-local" value={askedAt} onChange={(e) => setAskedAt(e.target.value)} className="w-full rounded-md border border-border/60 bg-background/60 px-3 py-2 text-sm" />
+            <div className="flex items-center gap-2">
+              <Switch checked={useCurrentTime} onCheckedChange={setUseCurrentTime} />
+              <label className="text-xs text-muted-foreground">Use current time</label>
+            </div>
+            {!useCurrentTime && (
+              <div className="space-y-1.5">
+                <label className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="size-3.5" /> Question time</label>
+                <input type="datetime-local" value={askedAt} onChange={(e) => setAskedAt(e.target.value)} className="w-full rounded-md border border-border/60 bg-background/60 px-3 py-2 text-sm" />
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="size-3.5" /> Place</Label>
@@ -174,7 +200,7 @@ export function PrashnaStudio() {
         </GlassCard>
 
         <GlassCard className="p-4 space-y-3">
-          <h3 className="font-display text-base">Recent Prashna</h3>
+          <h3 className="font-display text-base flex items-center gap-2"><LayoutList className="size-4" /> Recent Prashna</h3>
           {historyLoading ? <PanelSkeleton lines={3} /> : history.length === 0 ? <p className="text-sm text-muted-foreground">No Prashna charts yet.</p> : (
             <div className="space-y-2">
               {history.map((item) => (
@@ -198,22 +224,27 @@ export function PrashnaStudio() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{current.category}</Badge>
                 <Badge variant={a?.judgment === "favorable" ? "default" : a?.judgment === "challenging" ? "destructive" : "secondary"}>{a?.judgment || "mixed"}</Badge>
+                {ak && <Badge variant="secondary">Atmakaraka: {ak.planet}</Badge>}
               </div>
               <h2 className="font-display text-xl">{current.question}</h2>
               <p className="text-xs text-muted-foreground">{new Date(current.askedAt).toLocaleString()} · {current.placeName || "Selected location"} · {current.timezone}</p>
               <div className="grid gap-2 pt-1 text-sm sm:grid-cols-2">
-                <p><span className="text-muted-foreground">Lagna:</span> {current.chart.lagna.sign} {current.chart.lagna.degreeInSign.toFixed(2)}° · {current.chart.lagna.nakshatra} pada {current.chart.lagna.nakshatraPada}</p>
-                <p><span className="text-muted-foreground">Moon:</span> {current.chart.moon ? `${current.chart.moon.sign} · house ${current.chart.moon.house} · ${current.chart.moon.nakshatra} pada ${current.chart.moon.nakshatraPada}${current.chart.moon.isWaxing ? " · waxing" : current.chart.moon.isWaxing === false ? " · waning" : ""}` : "unavailable"}</p>
+                <p><span className="text-muted-foreground">Lagna:</span> {chart?.lagna.sign} {chart?.lagna.degreeInSign.toFixed(2)}° · {chart?.lagna.nakshatra} pada {chart?.lagna.nakshatraPada}</p>
+                <p><span className="text-muted-foreground">Moon:</span> {chart?.moon ? `${chart.moon.sign} · house ${chart.moon.house} · ${chart.moon.nakshatra} pada ${chart.moon.nakshatraPada}${chart.moon.isWaxing ? " · waxing" : chart.moon.isWaxing === false ? " · waning" : ""}` : "unavailable"}</p>
               </div>
             </GlassCard>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <GlassCard className="p-4 space-y-3"><h3 className="font-display text-base">North Indian Chart</h3><NorthIndianKundli chart={current.chart.chartNorth} className="mx-auto max-w-[420px]" /></GlassCard>
-              <GlassCard className="p-4 space-y-3"><h3 className="font-display text-base">South Indian Chart</h3><SouthIndianKundli chart={current.chart.chartSouth} className="mx-auto max-w-[420px]" /></GlassCard>
+              {chart && (
+                <>
+                  <GlassCard className="p-4 space-y-3"><h3 className="font-display text-base">North Indian Chart</h3><NorthIndianKundli chart={chart.chartNorth} className="mx-auto max-w-[420px]" /></GlassCard>
+                  <GlassCard className="p-4 space-y-3"><h3 className="font-display text-base">South Indian Chart</h3><SouthIndianKundli chart={chart.chartSouth} className="mx-auto max-w-[420px]" /></GlassCard>
+                </>
+              )}
             </div>
 
             <GlassCard className="p-4 space-y-3">
-              <h3 className="font-display text-lg">Planetary Placement</h3>
+              <h3 className="font-display text-lg flex items-center gap-2"><Activity className="size-4" /> Planetary Placement</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -228,11 +259,11 @@ export function PrashnaStudio() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(current.chart.planets || [])
+                    {(chart?.planets || [])
                       .filter((p) => ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].includes(p.planet))
                       .map((p) => (
-                        <tr key={p.planet} className="border-b border-border/20">
-                          <td className="py-2 pr-3 font-medium">{p.planet}</td>
+                        <tr key={p.planet} className={cn("border-b border-border/20", p.planet === ak?.planet && "bg-gold/5")}>
+                          <td className="py-2 pr-3 font-medium">{p.planet} {p.planet === ak?.planet ? <Badge className="ml-1" variant="outline">AK</Badge> : null}</td>
                           <td className="py-2 pr-3">{p.sign}</td>
                           <td className="py-2 pr-3">{p.house}</td>
                           <td className="py-2 pr-3">{(p.longitude % 30).toFixed(2)}°</td>
@@ -245,6 +276,78 @@ export function PrashnaStudio() {
                 </table>
               </div>
             </GlassCard>
+
+            {ak && (
+              <GlassCard className="p-4 space-y-3">
+                <h3 className="font-display text-lg flex items-center gap-2"><Star className="size-4" /> Atmakaraka (Soul Planet)</h3>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div><p className="text-xs text-muted-foreground uppercase tracking-wider">Planet</p><p className="font-medium">{ak.planet}</p></div>
+                  <div><p className="text-xs text-muted-foreground uppercase tracking-wider">Sign</p><p className="font-medium">{ak.sign}</p></div>
+                  <div><p className="text-xs text-muted-foreground uppercase tracking-wider">House</p><p className="font-medium">{ak.house}</p></div>
+                  <div><p className="text-xs text-muted-foreground uppercase tracking-wider">Degree in Sign</p><p className="font-medium">{ak.deg.toFixed(2)}°</p></div>
+                  <div><p className="text-xs text-muted-foreground uppercase tracking-wider">Nakshatra</p><p className="font-medium">{ak.nakshatra}</p></div>
+                </div>
+                <p className="text-xs text-muted-foreground border-t border-border/30 pt-3">The planet with the highest longitude within its sign is the Atmakaraka — significator of the soul and self in this Prashna.</p>
+              </GlassCard>
+            )}
+
+            {(chart?.yogas?.length || chart?.doshas?.length || chart?.houseLords) && (
+              <GlassCard className="p-4 space-y-3">
+                <h3 className="font-display text-lg flex items-center gap-2"><ShieldAlert className="size-4" /> Yogas & Doshas</h3>
+                {chart?.yogas?.length && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Yogas Detected</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {chart.yogas.map((y) => (
+                        <div key={y.code} className={cn("rounded border p-2 text-sm", y.strength >= 75 ? "border-gold/40 bg-gold/5" : "border-border/40")}>
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium">{y.name}</p>
+                              <p className="text-xs text-muted-foreground">{y.category}</p>
+                            </div>
+                            <Badge variant={y.strength >= 75 ? "default" : "secondary"}>{y.strength}</Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">{y.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {chart?.doshas?.some((d) => d.present) && (
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Doshas</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {chart.doshas.filter((d) => d.present).map((d) => (
+                        <div key={d.code} className="rounded border border-rose/40 bg-rose/5 p-2 text-sm">
+                          <p className="font-medium text-rose">{d.name}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{d.severity}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{d.notes}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {chart?.manglikStatus && chart?.manglikStatus !== "NON_MANGLIK" && (
+                  <div className="mt-3 rounded border border-rose/40 bg-rose/5 p-2 text-sm">
+                    <p className="font-medium text-rose">Manglik Status: {chart.manglikStatus}</p>
+                  </div>
+                )}
+              </GlassCard>
+            )}
+
+            {chart?.houseLords && (
+              <GlassCard className="p-4 space-y-3">
+                <h3 className="font-display text-lg flex items-center gap-2"><LayoutList className="size-4" /> House Lords</h3>
+                <div className="grid gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                  {Object.entries(chart.houseLords).map(([house, lord]) => (
+                    <div key={house} className="rounded border p-2 text-center text-sm">
+                      <p className="text-xs text-muted-foreground">H{house}</p>
+                      <p className="font-medium">{lord}</p>
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+            )}
 
             <GlassCard className="p-4 space-y-3">
               <h3 className="font-display text-lg">Prashna Reading</h3>
