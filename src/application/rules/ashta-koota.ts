@@ -131,8 +131,8 @@ export function scoreAshtaKoota(input: CompatibilityInput): {
   const diff = Math.abs(sA - sB);
   const circ = Math.min(diff, 12 - diff);
 
-  const varnaRank = [1, 2, 3, 4] as const;
-  const varnaOf = (i: number) => varnaRank[i % 4] ?? 1;
+  const VARNA_RANK_BY_SIGN = [3, 2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 4] as const;
+  const varnaOf = (i: number) => VARNA_RANK_BY_SIGN[i] ?? 1;
   const varnaScore = varnaOf(sA) >= varnaOf(sB) ? 1 : 0;
 
   const vashyaScore = circ <= 3 ? 2 : circ <= 5 ? 1 : 0;

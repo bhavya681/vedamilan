@@ -1,7 +1,20 @@
 import { NAKSHATRAS, SIGNS } from "@/application/horoscope/vedic-constants";
 import { yoniAnimalForNakshatra, type YoniAnimal } from "@/application/rules/ashta-koota";
 
-const VARNA_LABELS = ["Brahmin", "Kshatriya", "Vaishya", "Shudra"] as const;
+const VARNA_BY_SIGN = [
+  "Kshatriya",
+  "Vaishya",
+  "Shudra",
+  "Brahmin",
+  "Kshatriya",
+  "Vaishya",
+  "Shudra",
+  "Brahmin",
+  "Kshatriya",
+  "Vaishya",
+  "Shudra",
+  "Brahmin",
+] as const;
 const GANA_LABELS = ["Deva", "Manushya", "Rakshasa"] as const;
 const NADI_LABELS = ["Adi", "Madhya", "Antya"] as const;
 
@@ -52,7 +65,7 @@ export function natalKootaFromMoon(input: {
 }): NatalKootaProfile {
   const s = signIndex(input.moonSign);
   const n = nakIndex(input.nakshatra);
-  const varna = VARNA_LABELS[s % 4] ?? "Brahmin";
+  const varna = VARNA_BY_SIGN[s] ?? "Brahmin";
   const gana = GANA_LABELS[n % 3] ?? "Deva";
   const nadi = NADI_LABELS[n % 3] ?? "Adi";
   const yoni = yoniAnimalForNakshatra(input.nakshatra);
