@@ -19,6 +19,7 @@ import {
   type KarakaProfile,
   type KarakamshaSnapshot,
 } from "./jaimini-interpreter";
+import { computeJaiminiPredictions, type JaiminiPredictions } from "./jaimini-predictions";
 
 export type JaiminiLab = {
   calculatedFromChart: true;
@@ -28,6 +29,7 @@ export type JaiminiLab = {
   amatyakaraka: AmatyaCareer | null;
   darakaraka: DaraPartnership | null;
   map: KarakaMapEdge[];
+  predictions: JaiminiPredictions;
   lagnaSign: string;
 };
 
@@ -66,6 +68,7 @@ export class JaiminiKarakaService {
     };
 
     const karakas = computeCharaKarakas(planets, options);
+    const predictions = computeJaiminiPredictions(karakas, planets, lagna);
     return {
       calculatedFromChart: true,
       karakas,
@@ -74,6 +77,7 @@ export class JaiminiKarakaService {
       amatyakaraka: interpretAmatyakaraka(karakas),
       darakaraka: interpretDarakaraka(karakas, planets, lagnaSign, lagna),
       map: karakaRelationshipMap(karakas),
+      predictions,
       lagnaSign,
     };
   }

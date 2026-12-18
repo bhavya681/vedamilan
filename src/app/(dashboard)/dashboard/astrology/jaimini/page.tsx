@@ -60,6 +60,30 @@ type Profile = {
   calculation: string[];
 };
 
+type JaiminiPrediction = {
+  code: string;
+  sanskrit: string;
+  abbreviation: string;
+  planet: string;
+  symbol: string;
+  sign: string;
+  house: number;
+  dignity: string | null;
+  degree: string;
+  isRetrograde: boolean;
+  domain: string;
+  houseTheme: string;
+  core: string;
+  planetCore: string;
+  prediction: string;
+  planetNote: string | null;
+  strengths: string[];
+  challenges: string[];
+  staticPromise: string;
+  dynamicTiming: string;
+  calculation: string[];
+};
+
 type JaiminiLab = {
   karakas: {
     convention: string;
@@ -115,6 +139,20 @@ type JaiminiLab = {
     note: string;
     link: { kind: string };
   }>;
+  predictions: {
+    convention: string;
+    conventionLabel: string;
+    methodology: string;
+    karakas: JaiminiPrediction[];
+    notes: string[];
+    links: Array<{
+      fromCode: string;
+      toCode: string;
+      fromPlanet: string;
+      toPlanet: string;
+      note: string;
+    }>;
+  };
   lagnaSign: string;
 };
 
@@ -214,6 +252,62 @@ function KarakaHeader({ row, title }: { row: KarakaRow; title: string }) {
   );
 }
 
+function PredictionCard({ row }: { row: JaiminiPrediction }) {
+  return (
+    <GlassCard className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="border-gold/25 bg-gold/8 text-gold grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg">
+            {planetSymbol(row.planet)}
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-lg leading-tight">{row.sanskrit}</p>
+            <p className="text-muted-foreground text-xs">
+              {row.abbreviation} · {row.planet} {row.sign} · H{row.house}
+              {row.dignity ? ` · ${row.dignity}` : ""}
+              {row.isRetrograde ? " (R)" : ""}
+            </p>
+          </div>
+        </div>
+        <Badge variant="outline">{row.code}</Badge>
+      </div>
+
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {row.planetCore}
+      </p>
+      <p className="text-sm leading-relaxed">{row.prediction}</p>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <ThemeList title="Core meaning" items={[row.core]} />
+        <ThemeList title="Strengths" items={row.strengths} tone="positive" />
+        <ThemeList title="Challenges" items={row.challenges} tone="caution" />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <ThemeList title="Static promise (what can happen)" items={[row.staticPromise]} />
+        <ThemeList title="Dynamic timing (when it activates)" items={[row.dynamicTiming]} />
+      </div>
+
+      {row.planetNote ? (
+        <p className="border-gold/20 bg-gold/[0.04] rounded-xl border p-3 text-xs leading-relaxed text-gold/90">
+          {row.planetNote}
+        </p>
+      ) : null}
+
+      <details className="border-border/50 bg-muted/10 rounded-lg border p-2 text-[11px]">
+        <summary className="cursor-pointer underline decoration-gold/40">
+          Show calculation
+        </summary>
+        <ul className="mt-2 text-muted-foreground list-disc space-y-0.5 pl-4">
+          {row.calculation.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+    </GlassCard>
+  );
+}
+
 export default function AstrologyJaiminiPage() {
   const [convention, setConvention] = useState<"sapta" | "ashta">("sapta");
   const [retrograde, setRetrograde] = useState<"direct" | "remaining">("direct");
@@ -248,6 +342,7 @@ export default function AstrologyJaiminiPage() {
   const akRow = data?.atmakaraka.profile?.row ?? null;
   const amkRow = data?.amatyakaraka?.row ?? null;
   const dkRow = data?.darakaraka?.row ?? null;
+  const predictions = data?.predictions ?? null;
 
   return (
     <div className="relative min-w-0 space-y-5 sm:space-y-6">
@@ -377,6 +472,7 @@ export default function AstrologyJaiminiPage() {
               <TabsTrigger value="atma">Atmakaraka</TabsTrigger>
               <TabsTrigger value="amatya">Career</TabsTrigger>
               <TabsTrigger value="dara">Marriage</TabsTrigger>
+              <TabsTrigger value="predictions">Predictions</TabsTrigger>
             </TabsList>
 
             <TabsContent value="karakas" className="space-y-4">
@@ -708,6 +804,63 @@ export default function AstrologyJaiminiPage() {
                 </div>
               ) : (
                 <p className="text-muted-foreground text-sm">Darakaraka not available.</p>
+              )}
+            </TabsContent>
+
+            <TabsContent value="predictions" className="space-y-4">
+              {predictions ? (
+                <>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {predictions.methodology}
+                  </p>
+                  {predictions.notes.length ? (
+                    <p className="text-muted-foreground text-[11px] leading-relaxed">
+                      {predictions.notes.join(" ")}
+                    </p>
+                  ) : null}
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {predictions.karakas.map((row) => (
+                      <PredictionCard key={row.code} row={row} />
+                    ))}
+                  </div>
+                  {predictions.links.length ? (
+                    <GlassCard className="space-y-3">
+                      <div className="flex items-start gap-3">
+                        <span className="border-gold/25 bg-gold/8 text-gold grid h-9 w-9 shrink-0 place-items-center rounded-lg border">
+                          <Link2 className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h2 className="font-display text-lg">Karaka links</h2>
+                          <p className="text-muted-foreground text-xs">
+                            How the key karakas connect by conjunction or Jaimini rashi drishti.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {predictions.links.map((link) => (
+                          <button
+                            key={`${link.fromCode}-${link.toCode}`}
+                            type="button"
+                            className={cn(
+                              "rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                              "border-border/60 hover:border-border",
+                            )}
+                          >
+                            <p className="font-medium">
+                              {link.fromCode} {planetSymbol(link.fromPlanet)} → {link.toCode}{" "}
+                              {planetSymbol(link.toPlanet)}
+                            </p>
+                            <p className="mt-1 text-muted-foreground text-[11px] leading-relaxed">
+                              {link.note}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </GlassCard>
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-muted-foreground text-sm">Predictions not available.</p>
               )}
             </TabsContent>
           </Tabs>

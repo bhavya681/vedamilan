@@ -12,6 +12,11 @@ import {
   type BnnPlanet,
   type BnnThemeHit,
 } from "./bnn-patterns";
+import { computeSaturnCareer, type SaturnCareerPrediction } from "./bnn-saturn-career";
+import {
+  computeNakshatraPredictions,
+  type NakshatraPredictions,
+} from "./bnn-nakshatra-predictions";
 
 export type BnnLab = {
   calculatedFromChart: true;
@@ -23,6 +28,8 @@ export type BnnLab = {
   dasha: { currentMaha: string | null; currentAntar: string | null };
   transitNote: string | null;
   emptyNote: string | null;
+  saturnCareer: SaturnCareerPrediction;
+  nakshatraPredictions: NakshatraPredictions;
 };
 
 function asPlanets(raw: unknown): BnnPlanet[] {
@@ -48,6 +55,17 @@ export class BnnAnalysisService {
 
     const planets = asPlanets(chart.planets);
     const lagnaSign = String(chart.lagnaSign || "Aries");
+    const saturn = planets.find((p) => p.planet === "Saturn") ?? null;
+    const moon = planets.find((p) => p.planet === "Moon") ?? null;
+    const connectedPlanets = planets
+      .filter((p) => p.planet !== "Saturn")
+      .map((p) => p.planet);
+    const saturnInput = saturn
+      ? { planet: "Saturn", sign: saturn.sign, house: saturn.house, longitude: saturn.longitude ?? 0 }
+      : null;
+    const moonInput = moon
+      ? { planet: "Moon", sign: moon.sign, house: moon.house, longitude: moon.longitude ?? 0, nakshatra: moon.nakshatra ?? undefined }
+      : null;
     const patterns = detectBnnPatterns(planets);
     const themeHits = matchBnnThemes(patterns, planets, lagnaSign);
 
@@ -82,6 +100,14 @@ export class BnnAnalysisService {
       .slice(0, 3)
       .map((t) => t.theme);
 
+    const nakshatraPredictions = computeNakshatraPredictions(
+      moonInput?.nakshatra ?? undefined,
+      1,
+      moonInput ? moonInput.longitude : 0,
+      moonInput?.nakshatra ?? undefined,
+      moonInput ? moonInput.longitude : 0,
+    );
+
     return {
       calculatedFromChart: true,
       methodology: BNN_METHODOLOGY,
@@ -97,6 +123,8 @@ export class BnnAnalysisService {
       emptyNote: themes.length
         ? null
         : "No documented BNN theme patterns matched this chart. Advanced combinations not in the v1 rule set are not invented.",
+      saturnCareer: computeSaturnCareer(saturnInput, lagnaSign, connectedPlanets),
+      nakshatraPredictions,
     };
   }
 

@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Heart,
   Plane,
+  Star,
   type LucideIcon,
   Users,
 } from "lucide-react";
@@ -45,6 +46,57 @@ type Theme = {
   activation: { status: "activated" | "not-activated" | "unknown"; reason: string };
 };
 
+type SaturnCareer = {
+  house: number;
+  sign: string;
+  signLord: string;
+  degree: string;
+  houseTheme: string;
+  workEnvironment: string;
+  careers: string[];
+  planetModifier: string | null;
+  nextSteps: string[];
+  calculation: string[];
+};
+
+type NakshatraPrediction = {
+  name: string;
+  index: number;
+  nadi: string;
+  lord: string;
+  lordYears: number;
+  pada: number;
+  padaSign: string;
+  padaPurushartha: string;
+  degree: string;
+  personality: string[];
+  mindset: string;
+  career: string[];
+  workEnvironment: string;
+  relationship: string[];
+  marriage: string[];
+  wealth: string[];
+  spirituality: string[];
+  health: string[];
+  ancestors: string[];
+  compatibility: string[];
+  deshKaalPatra: string[];
+  calculation: string[];
+};
+
+type NakshatraPredictions = {
+  available: boolean;
+  method: string;
+  birthNakshatra: NakshatraPrediction | null;
+  moonNakshatra: NakshatraPrediction | null;
+  compatibility: {
+    sampat: NakshatraPrediction | null;
+    atimitra: NakshatraPrediction | null;
+    note: string;
+  };
+  notes: string[];
+};
+
 type BnnLab = {
   methodology: string;
   lagnaSign: string;
@@ -54,6 +106,13 @@ type BnnLab = {
   dasha: { currentMaha: string | null; currentAntar: string | null };
   transitNote: string | null;
   emptyNote: string | null;
+  saturnCareer: {
+    available: boolean;
+    saturn: SaturnCareer | null;
+    method: string;
+    notes: string[];
+  };
+  nakshatraPredictions: NakshatraPredictions;
 };
 
 const THEME_ICON: Record<string, LucideIcon> = {
@@ -173,6 +232,132 @@ function ThemeCard({
           ))}
         </ul>
       ) : null}
+    </GlassCard>
+  );
+}
+
+function ThemeListBnn({
+  title,
+  items,
+  tone = "default",
+}: {
+  title: string;
+  items: string[];
+  tone?: "default" | "positive" | "caution";
+}) {
+  const dot =
+    tone === "positive" ? "bg-emerald-500" : tone === "caution" ? "bg-rose" : "bg-gold/70";
+  return (
+    <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+      <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
+        {title}
+      </p>
+      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SaturnCareerCard({ saturn }: { saturn: SaturnCareer }) {
+  return (
+    <GlassCard className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="border-gold/25 bg-gold/8 text-gold grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg">
+            <Briefcase className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-lg leading-tight">Saturn Career — karma &amp; destiny in work</h3>
+            <p className="text-muted-foreground text-xs">
+              {saturn.sign} · H{saturn.house} · {saturn.degree} · lord {saturn.signLord}
+            </p>
+          </div>
+        </div>
+        <Badge variant="outline">BNN</Badge>
+      </div>
+
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {saturn.houseTheme}
+      </p>
+      <p className="text-sm leading-relaxed">{saturn.workEnvironment}</p>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <ThemeListBnn title="Career indications" items={saturn.careers} />
+      </div>
+
+      {saturn.planetModifier ? (
+        <p className="border-gold/20 bg-gold/[0.04] rounded-xl border p-3 text-xs leading-relaxed text-gold/90">
+          {saturn.planetModifier}
+        </p>
+      ) : null}
+
+      <ThemeListBnn title="Next steps" items={saturn.nextSteps} />
+
+      <details className="border-border/50 bg-muted/10 rounded-lg border p-2 text-[11px]">
+        <summary className="cursor-pointer underline decoration-gold/40">
+          Show calculation
+        </summary>
+        <ul className="mt-2 text-muted-foreground list-disc space-y-0.5 pl-4">
+          {saturn.calculation.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+    </GlassCard>
+  );
+}
+
+function NakshatraCard({ nak }: { nak: NakshatraPrediction }) {
+  return (
+    <GlassCard className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="border-gold/25 bg-gold/8 text-gold grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg">
+            <Star className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-lg leading-tight">
+              {nak.name} — birth nakshatra
+            </h3>
+            <p className="text-muted-foreground text-xs">
+              {nak.padaSign} · pada {nak.pada} · {nak.degree} · lord {nak.lord} ({nak.nadi})
+            </p>
+          </div>
+        </div>
+        <Badge variant="outline">Nakshatra</Badge>
+      </div>
+
+      <p className="text-muted-foreground text-xs leading-relaxed">{nak.mindset}</p>
+      <p className="text-sm leading-relaxed">{nak.personality.join(" ")}</p>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <ThemeListBnn title="Career inclinations" items={nak.career} />
+        <ThemeListBnn title="Relationship" items={nak.relationship} />
+        <ThemeListBnn title="Marriage" items={nak.marriage} tone="caution" />
+        <ThemeListBnn title="Wealth" items={nak.wealth} tone="positive" />
+        <ThemeListBnn title="Spirituality" items={nak.spirituality} />
+        <ThemeListBnn title="Health" items={nak.health} tone="caution" />
+        <ThemeListBnn title="Ancestors" items={nak.ancestors} />
+        <ThemeListBnn title="Desh, Kaal, Patra" items={nak.deshKaalPatra} />
+        <ThemeListBnn title="Compatibility (Sampat/Atimitra)" items={nak.compatibility} />
+      </div>
+
+      <details className="border-border/50 bg-muted/10 rounded-lg border p-2 text-[11px]">
+        <summary className="cursor-pointer underline decoration-gold/40">
+          Show calculation
+        </summary>
+        <ul className="mt-2 text-muted-foreground list-disc space-y-0.5 pl-4">
+          {nak.calculation.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
     </GlassCard>
   );
 }
@@ -328,6 +513,51 @@ export default function AstrologyBnnPage() {
                   />
                 ))}
               </div>
+            </section>
+          ) : null}
+
+          {data.saturnCareer.available && data.saturnCareer.saturn ? (
+            <section className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl">Saturn Career (BNN)</h2>
+                  <p className="text-muted-foreground text-xs">
+                    Combine the house Saturn occupies with its sign and sign lord — then factor in
+                    connected planets.
+                  </p>
+                </div>
+              </div>
+              <SaturnCareerCard saturn={data.saturnCareer.saturn} />
+            </section>
+          ) : null}
+
+          {data.nakshatraPredictions.available && data.nakshatraPredictions.birthNakshatra ? (
+            <section className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl">Nakshatra Predictions</h2>
+                  <p className="text-muted-foreground text-xs">
+                    Birth nakshatra sets the tonal backdrop; pada maps to the D9 sign and
+                    purushartha. Read with Desh, Kaal, Patra.
+                  </p>
+                </div>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <NakshatraCard nak={data.nakshatraPredictions.birthNakshatra} />
+                {data.nakshatraPredictions.moonNakshatra && (
+                  <NakshatraCard nak={data.nakshatraPredictions.moonNakshatra} />
+                )}
+              </div>
+              {data.nakshatraPredictions.compatibility.note && (
+                <p className="text-muted-foreground text-xs leading-relaxed">
+                  {data.nakshatraPredictions.compatibility.note}
+                </p>
+              )}
+              {data.nakshatraPredictions.notes.length ? (
+                <p className="text-muted-foreground text-[11px] leading-relaxed">
+                  {data.nakshatraPredictions.notes.join(" ")}
+                </p>
+              ) : null}
             </section>
           ) : null}
 
