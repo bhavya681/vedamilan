@@ -79,3 +79,54 @@ This upgrade extends the existing Vedamilan/Kundliv astrology stack. It keeps th
 - `src/app/(dashboard)/dashboard/astrology/jaimini/page.tsx`
 - `src/application/horoscope/__tests__/bnn-advanced.test.ts`
 - `src/application/horoscope/__tests__/jaimini-advanced.test.ts`
+
+## Phase 2 validation and completion
+
+### BNN validation
+
+- Exact longitude is canonical at sign boundaries. A stored sign that disagrees with the exact longitude is normalized before Jupiter grouping and degree sequencing.
+- Degree sequencing uses degree within the sign, not absolute zodiac longitude.
+- Jupiter trinal groups are generated with wrap-around-safe sign indexing and all occupants are retained.
+- Retrograde previous-sign interpretation remains opt-in/configurable and reports actual versus interpretive sign separately.
+- Natal planets and transit planets are separate fields; transit activations never add transit bodies to the natal degree sequence or combination matcher.
+- Combination matching now requires a complete same-sign/trinal group or a contiguous degree-sequence cluster for the full rule, preventing partial pair matches from being presented as complete combinations.
+- Duplicate combination IDs are suppressed and question filtering is tested for focus-specific output.
+
+### Jaimini validation
+
+- Sapta Karaka returns AK, AmK, BK, MK, PiK, PK and DK only.
+- Ashta Karaka explicitly adds Rahu and continues to exclude Ketu; conventions are not mixed.
+- Exact degrees, minutes and seconds remain available for ranking/tie reasoning. Duplicate stored planet records are ignored after the first record and documented in notes.
+- Karaka rows now use exact-longitude signs and include same-sign conjunctions plus D9 placement in their calculation evidence.
+- Karakamsha is explicitly computed as the Atmakaraka’s D9 sign, not the D9 Lagna. The API now returns D1 AK sign, D9 AK sign, D9 house, D9 sign lord and D1 Lagna relationship.
+- Chara Dasha now matches its documented default: odd-sign-forward/even-sign-reverse sequence, sign-lord distance-derived duration, one year per counted sign, exact period boundaries and no arbitrary equal duration per sign.
+- Argala and Virodhargala retain multiple occupants and source/obstruction reasoning.
+- Arudha calculation now performs the required double count and exposes AL, A2–A11 and UL/A12. Each row includes source house, lord, count, raw pada, exception and calculation text. The selected exception convention is raw 1st→10th and raw 7th→4th.
+
+### AI Guru integration
+
+- Added the authenticated `get-advanced-astrology` tool for deterministic BNN and Jaimini output.
+- Astrology agents are instructed to select a relevant focus for career, marriage, wealth or general questions before making chart claims.
+- The tool returns system labels, actual factors, dasha/transit context, supporting combinations, limitations and Arudha/Karakamsha/Jaimini evidence.
+- Deterministic fallback answers also include the first matched BNN factor and relevant AK/AmK/DK evidence when available.
+- The AI contract continues to prohibit invented positions, periods, dates or scripture references.
+
+### Parashari audit
+
+Existing D1, D9, D10 and other Varga mappings, Vimshottari, Shadbala, Ashtakavarga, yogas, planetary aspects and Bhava Chalit-related chart calculations were inspected and retained. Existing horoscope regression tests cover these modules; no duplicate Parashari engine was created in Phase 2.
+
+### Phase 2 tests and build
+
+- `npx tsc --noEmit --incremental false` — passed.
+- `npm run lint` — passed with no errors or warnings.
+- `npm run test:horoscope` — passed: 29 files, 169 tests.
+- New edge/reference coverage includes BNN boundary normalization, natal/transit separation, retrograde toggle, full-rule filtering, duplicate IDs, Chara Dasha boundaries, Arudha double counting/exceptions, all 12 Padas, Sapta/Ashta separation and Karakamsha convention.
+- `npm run build` — passed using the existing project configuration. The first normal attempt was blocked by sandbox permission on the old generated `.next/trace`; the elevated clean production run completed successfully.
+- Build warnings: Next reports the existing Swiss Ephemeris NFT tracing warning through `next.config.ts`, and the existing `middleware` convention is deprecated in favour of `proxy`. Neither warning failed the build and no source/config rewrite was made for them.
+
+### Remaining limitations
+
+- Jaimini and BNN conventions differ across practitioner lineages. The selected conventions are returned in methodology text, but no single tradition can be presented as universal.
+- Production database/user-specific output and AI provider responses still require staging/live smoke testing with real credentials and representative charts.
+- Historical timezone, uncertain birth time and incomplete birth details can materially affect D1/D9/D10 and timing results.
+- Astrology outputs remain interpretive and probabilistic; they are not scientific certainty or professional medical, legal or financial advice.

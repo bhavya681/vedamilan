@@ -201,12 +201,19 @@ export function computeCharaKarakas(
   const notes: string[] = [];
 
   const candidates = planets.filter((p) => allowed.has(p.planet as (typeof ASHTA_PLANETS)[number]));
-  const missing = [...allowed].filter((name) => !candidates.some((p) => p.planet === name));
+  const duplicateNames = [...new Set(candidates.map((planet) => planet.planet))].filter(
+    (name) => candidates.filter((planet) => planet.planet === name).length > 1,
+  );
+  if (duplicateNames.length) {
+    notes.push(`Duplicate stored grahas ignored after the first exact record: ${duplicateNames.join(", ")}.`);
+  }
+  const uniqueCandidates = [...new Map(candidates.map((planet) => [planet.planet, planet])).values()];
+  const missing = [...allowed].filter((name) => !uniqueCandidates.some((p) => p.planet === name));
   if (missing.length) {
     notes.push(`Missing grahas for this convention: ${missing.join(", ")}.`);
   }
 
-  const usable = candidates.filter(
+  const usable = uniqueCandidates.filter(
     (p) => typeof p.longitude === "number" && Number.isFinite(p.longitude),
   );
   if (usable.length < order.length) {
@@ -217,6 +224,10 @@ export function computeCharaKarakas(
 
   const ranked = usable
     .map((p) => {
+      const canonical = longitudeToSign(p.longitude);
+      if (p.sign && p.sign !== canonical.sign) {
+        notes.push(`${p.planet} stored sign ${p.sign} differs from exact-longitude sign ${canonical.sign}; exact longitude was used.`);
+      }
       const parts = splitDegreeInSign(p.longitude);
       const rankDeg = rankingDegreeForPlanet(
         p.planet,
@@ -225,7 +236,7 @@ export function computeCharaKarakas(
         convention,
         retrogradeMode,
       );
-      return { planet: p, parts, rankDeg };
+      return { planet: { ...p, sign: canonical.sign }, parts, rankDeg };
     })
     .sort((a, b) => {
       const diff = b.rankDeg - a.rankDeg;
@@ -267,7 +278,7 @@ export function computeCharaKarakas(
       shortMeaning: meta.shortMeaning,
       planet: p.planet,
       symbol: PLANET_SYMBOL[p.planet] ?? p.planet.slice(0, 2),
-      sign: p.sign || sign,
+      sign,
       house: p.house,
       longitude: p.longitude,
       degree: { ...item.parts, rankingDegree: item.rankDeg },

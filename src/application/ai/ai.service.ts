@@ -13,6 +13,8 @@ import {
 import { compatibilityService } from "@/application/rules/compatibility.service";
 import { matchmakingService } from "@/application/matchmaking/matchmaking.service";
 import { computeGocharForUser } from "@/application/horoscope/gochar.service";
+import { bnnAnalysisService } from "@/application/horoscope/bnn/bnn.service";
+import { jaiminiKarakaService } from "@/application/horoscope/jaimini/jaimini.service";
 import { guruUiAgent, vedaAgents, type VedaAgentKey } from "@/mastra/agents/veda-agents";
 import { type YogaItem } from "@/features/ai/components/guru-chart-panels";
 import {
@@ -111,6 +113,18 @@ async function guruDeterministicExplain(
     gochar = null;
   }
 
+  const advancedFocus = intent === "career"
+    ? "career"
+    : intent === "relationship"
+      ? "marriage"
+      : "general";
+  const [bnnAdvanced, jaiminiAdvanced] = await Promise.allSettled([
+    bnnAnalysisService.forUser(userId, { question: advancedFocus }),
+    jaiminiKarakaService.forUser(userId),
+  ]);
+  const bnnData = bnnAdvanced.status === "fulfilled" ? bnnAdvanced.value : null;
+  const jaiminiData = jaiminiAdvanced.status === "fulfilled" ? jaiminiAdvanced.value : null;
+
   const yogas = chart.yogas || [];
   const raja = yogas.filter((y) =>
     /raja|gajakesari|dharma.?karma|budhaditya|ruchaka/i.test(`${y.code} ${y.name}`),
@@ -119,6 +133,23 @@ async function guruDeterministicExplain(
   const tenth = chart.planets?.find((p) => p.house === 10);
 
   const lines: string[] = [`**Your question:** ${message.trim().slice(0, 220)}`, ""];
+
+  if (bnnData?.advanced.hits[0]) {
+    const hit = bnnData.advanced.hits[0];
+    lines.push(
+      `BNN (${hit.relationship}): **${hit.title}** from ${hit.planets.join(" + ")}. ${hit.supportiveExpression}`,
+      `BNN limitation: ${hit.limitation}`,
+    );
+  }
+  if (jaiminiData?.karakas.rows.length) {
+    const ak = jaiminiData.karakas.byCode.AK;
+    const domainKaraka = intent === "career" ? jaiminiData.karakas.byCode.AmK : jaiminiData.karakas.byCode.DK;
+    if (ak && domainKaraka) {
+      lines.push(
+        `Jaimini evidence: AK ${ak.planet} in ${ak.sign} (H${ak.house}); ${domainKaraka.abbreviation} ${domainKaraka.planet} in ${domainKaraka.sign} (H${domainKaraka.house}).`,
+      );
+    }
+  }
 
   if (intent === "relationship") {
     lines.push(

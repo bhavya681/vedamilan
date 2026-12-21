@@ -12,6 +12,8 @@ import { compatibilityService } from "@/application/rules/compatibility.service"
 import { matchmakingService } from "@/application/matchmaking/matchmaking.service";
 import { computeGocharForUser } from "@/application/horoscope/gochar.service";
 import { prashnaService } from "@/application/horoscope/prashna.service";
+import { bnnAnalysisService } from "@/application/horoscope/bnn/bnn.service";
+import { jaiminiKarakaService } from "@/application/horoscope/jaimini/jaimini.service";
 
 /**
  * Tools only read calculated engine/DB data.
@@ -257,6 +259,90 @@ export const getPrashnaTool = createTool({
       found: items.length > 0,
       items: items.map((r: PrashnaQueryDocument) => ({ id: String(r._id), question: r.question, category: r.category, askedAt: r.askedAt, judgment: r.analysis?.judgment, questionHouse: r.analysis?.questionHouse })),
       message: items.length ? undefined : "No Prashna charts found. Create one from Prashna Kundali.",
+    };
+  },
+});
+
+export const getAdvancedAstrologyTool = createTool({
+  id: "get-advanced-astrology",
+  description:
+    "Load deterministic BNN and Jaimini evidence for the authenticated member. Use for career, marriage, wealth, or general chart questions. Never invent positions; explain the returned systems, factors, timing context, contradictions and limitations.",
+  inputSchema: z.object({
+    userId: optionalUserId,
+    question: z
+      .enum([
+        "career",
+        "business",
+        "wealth",
+        "marriage",
+        "relationships",
+        "property",
+        "education",
+        "spirituality",
+        "family",
+        "general",
+      ])
+      .optional()
+      .describe("The chart domain to focus the BNN layer on"),
+  }),
+  execute: async ({ question }) => {
+    const userId = requireSessionToolUserId();
+    const focus = question ?? "general";
+    const [bnn, jaimini] = await Promise.allSettled([
+      bnnAnalysisService.forUser(userId, { question: focus }),
+      jaiminiKarakaService.forUser(userId),
+    ]);
+    const bnnData = bnn.status === "fulfilled" ? bnn.value : null;
+    const jaiminiData = jaimini.status === "fulfilled" ? jaimini.value : null;
+    if (!bnnData && !jaiminiData) {
+      return {
+        found: false as const,
+        message: "Generate a kundli with exact birth details before using advanced BNN/Jaimini analysis.",
+      };
+    }
+    return {
+      found: true as const,
+      focus,
+      systems: {
+        bnn: bnnData
+          ? {
+              system: "Bhrigu Nandi Nadi",
+              methodology: bnnData.advanced.methodology,
+              jupiterReference: bnnData.advanced.jupiterReference,
+              signGroups: bnnData.advanced.signGroups,
+              degreeSequence: bnnData.advanced.degreeSequence,
+              retrogradeInfluences: bnnData.advanced.retrogradeInfluences,
+              hits: bnnData.advanced.hits,
+              transitPlanets: bnnData.advanced.transitPlanets,
+              transitActivations: bnnData.advanced.transitActivations,
+              dasha: bnnData.dasha,
+              limitations: bnnData.advanced.limitations,
+            }
+          : null,
+        jaimini: jaiminiData
+          ? {
+              system: "Jaimini",
+              convention: jaiminiData.karakas.conventionLabel,
+              methodology: jaiminiData.methodology,
+              karakas: jaiminiData.karakas.rows,
+              profiles: jaiminiData.profiles,
+              karakamsha: jaiminiData.atmakaraka.karakamsha,
+              charaDasha: jaiminiData.charaDasha,
+              argala: jaiminiData.argala,
+              arudhaPadas: jaiminiData.arudhaPadas,
+              limitations: [
+                "Jaimini conventions vary; the selected Karaka and Chara Dasha conventions are shown explicitly.",
+                "Jaimini indicators complement Parashari evidence and do not guarantee outcomes.",
+              ],
+            }
+          : null,
+      },
+      interpretationContract: [
+        "State which system supplied each claim.",
+        "Use actual returned chart factors and timing context only.",
+        "Show supporting and contradictory factors rather than forcing agreement.",
+        "Mention interpretive limitations whenever a prediction is discussed.",
+      ],
     };
   },
 });

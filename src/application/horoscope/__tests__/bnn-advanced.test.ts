@@ -67,4 +67,38 @@ describe("advanced BNN analysis", () => {
     expect(result.transitActivations.length).toBeGreaterThan(0);
     expect(result.hits[0]?.timingIndicators.join(" ")).toContain("Saturn");
   });
+
+  it("uses exact longitude at sign boundaries and keeps natal/transit data separate", () => {
+    const result = buildBnnAdvancedAnalysis({
+      planets: [
+        planet("Jupiter", "Taurus", 0),
+        planet("Saturn", "Aries", 29.999),
+        planet("Venus", "Taurus", 2),
+        planet("Mercury", "Aries", 0),
+      ].map((item) => item.planet === "Jupiter" ? { ...item, longitude: 30.5 } : item),
+      question: "wealth",
+      transitPlanets: [{ planet: "Jupiter", sign: "Taurus" }, { planet: "Mars", sign: "Leo" }],
+      currentMaha: "Venus",
+    });
+
+    expect(result.jupiterReference.sign).toBe("Taurus");
+    expect(result.degreeSequence[0]?.planet).toBe("Mercury");
+    expect(result.degreeSequence[1]?.planet).toBe("Jupiter");
+    expect(result.transitPlanets).toEqual([
+      { planet: "Jupiter", sign: "Taurus" },
+      { planet: "Mars", sign: "Leo" },
+    ]);
+    expect(result.hits.map((hit) => hit.id)).toEqual([...new Set(result.hits.map((hit) => hit.id))]);
+    expect(result.hits.every((hit) => hit.question === "wealth")).toBe(true);
+  });
+
+  it("does not apply previous-sign interpretation when disabled", () => {
+    const result = buildBnnAdvancedAnalysis({
+      planets: [planet("Saturn", "Aries", 8, true)],
+      retrogradePreviousSign: false,
+    });
+
+    expect(result.retrogradeInfluences[0]?.included).toBe(false);
+    expect(result.retrogradeInfluences[0]?.explanation).toMatch(/actual sign only/i);
+  });
 });

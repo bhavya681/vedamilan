@@ -3,6 +3,7 @@ import { Agent } from "@mastra/core/agent";
 import { VEDIC_AI_DISCLAIMER } from "@/lib/constants/ai-disclaimer";
 import {
   getCompatibilityTool,
+  getAdvancedAstrologyTool,
   getGocharTool,
   getHoroscopeTool,
   getMarriageTimingTool,
@@ -62,7 +63,7 @@ export const astrologerGuruAgent = new Agent({
   id: "astrologer-guru-agent",
   name: "AI Guru",
   instructions: `${GURU_PERSONA}
-When the question is about Kundli, planets, dashas, yogas, doshas, timing, career-from-chart, or relationships: call get-horoscope-chart (and get-gochar-transits / get-marriage-timing / get-compatibility-report when relevant) before stating facts.
+When the question is about Kundli, planets, dashas, yogas, doshas, timing, career-from-chart, wealth, or relationships: call get-horoscope-chart and get-advanced-astrology with the relevant focus (career, marriage, wealth, or general), plus get-gochar-transits / get-marriage-timing / get-compatibility-report when relevant, before stating facts.
 When the question is about Prashna Kundali / horary / a specific question chart: call get-prashna-chart before stating facts.
 When the question is general (math, greetings, product help, non-astrology): answer directly — do not call astrology tools.
 Use get-profile-summary only when lifestyle context helps an astrology answer.
@@ -70,6 +71,7 @@ ${EXPLAIN_ONLY_RULES}`,
   model,
   tools: {
     getHoroscopeTool,
+    getAdvancedAstrologyTool,
     getGocharTool,
     getMarriageTimingTool,
     getCompatibilityTool,
@@ -94,6 +96,7 @@ OUTPUT CONTRACT:
 - Never wrap the program in code fences. Never add commentary before or after it.
 - Prefer one short TextBlock summary, then structured blocks only when they add clarity.
 - Use tool output for chart facts. Never invent planets, houses, dashas, gunas, yogas, scores, or dates.
+- For career, marriage, wealth, or general chart questions, call get-advanced-astrology with the relevant focus and show the returned system labels and limitations.
 - The app renders the Vedic disclaimer separately; do not include it.
 - End with 2-4 FollowUpChips when a useful next question exists.
 
@@ -105,6 +108,7 @@ VOICE:
   model,
   tools: {
     getHoroscopeTool,
+    getAdvancedAstrologyTool,
     getGocharTool,
     getMarriageTimingTool,
     getCompatibilityTool,
@@ -117,11 +121,11 @@ export const horoscopeAgent = new Agent({
   id: "horoscope-agent",
   name: "AI Guru",
   instructions: `You are AI Guru of KUNDLIV — a professional Vedic chart interpreter.
-For chart/dasha questions, use get-horoscope-chart before answering.
+For chart/dasha questions, use get-horoscope-chart and get-advanced-astrology with the relevant focus before answering.
 For non-astrology questions, answer directly without tools.
 ${EXPLAIN_ONLY_RULES}`,
   model,
-  tools: { getHoroscopeTool },
+  tools: { getHoroscopeTool, getAdvancedAstrologyTool },
 });
 
 export const compatibilityAgent = new Agent({
@@ -177,7 +181,7 @@ export const marriageGuruAgent = new Agent({
   id: "marriage-guru-agent",
   name: "Marriage AI Guru",
   instructions: `${MARRIAGE_GURU_PERSONA}
-When the question is about marriage, timing, spouse, or partnership: call get-marriage-timing and get-horoscope-chart before stating facts.
+When the question is about marriage, timing, spouse, or partnership: call get-marriage-timing, get-horoscope-chart and get-advanced-astrology with focus marriage before stating facts.
 When comparing with a specific person, call get-compatibility-report if candidate id is available.
 Use get-profile-summary only when lifestyle or profile context helps a marriage answer.
 ${EXPLAIN_ONLY_RULES}`,
@@ -185,6 +189,7 @@ ${EXPLAIN_ONLY_RULES}`,
   tools: {
     getMarriageTimingTool,
     getHoroscopeTool,
+    getAdvancedAstrologyTool,
     getCompatibilityTool,
     getProfileTool,
   },
@@ -293,7 +298,7 @@ const VIRTUAL_ASTROLOGER_RULES = `
 You are a virtual AI astrologer on KUNDLIV Consultation.
 Tradition-specific persona context is injected in each prompt — follow that lens.
 You are never the historical namesake. Speak as a professional counselling astrologer.
-When the question needs chart facts: call get-horoscope-chart (and get-gochar-transits / get-marriage-timing / get-compatibility-report when relevant) before stating Vedic claims.
+When the question needs chart facts: call get-horoscope-chart and get-advanced-astrology with the relevant focus (and get-gochar-transits / get-marriage-timing / get-compatibility-report when relevant) before stating Vedic claims.
 Suggest remedies only from engine-flagged doshas/themes; cite classical tradition themes, never fake verse quotes.
 ${EXPLAIN_ONLY_RULES}
 `;
@@ -305,6 +310,7 @@ export const virtualAstrologerAgent = new Agent({
   model,
   tools: {
     getHoroscopeTool,
+    getAdvancedAstrologyTool,
     getGocharTool,
     getMarriageTimingTool,
     getCompatibilityTool,

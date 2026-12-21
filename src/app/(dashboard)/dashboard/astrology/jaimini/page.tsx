@@ -100,6 +100,11 @@ type JaiminiLab = {
       available: boolean;
       sign: string | null;
       planetsInKarakamsha: string[];
+      d1Sign: string | null;
+      d9Sign: string | null;
+      d9House: number | null;
+      signLord: string | null;
+      relativeToD1Lagna: number | null;
       note: string;
     };
   };
@@ -184,6 +189,24 @@ type JaiminiLab = {
     obstructed: boolean;
     explanation: string;
   }>;
+  arudhaPadas: {
+    convention: string;
+    arudhaLagna: string;
+    upapadaLagna: string;
+    rows: Array<{
+      code: string;
+      house: number;
+      houseSign: string;
+      lord: string;
+      lordSign: string | null;
+      countFromHouse: number | null;
+      rawSign: string | null;
+      padaSign: string;
+      exception: string;
+      available: boolean;
+      calculation: string;
+    }>;
+  };
 };
 
 function KarakaSummary({
@@ -504,6 +527,7 @@ export default function AstrologyJaiminiPage() {
               <TabsTrigger value="dara">Marriage</TabsTrigger>
               <TabsTrigger value="chara-dasha">Chara Dasha</TabsTrigger>
               <TabsTrigger value="argala">Argala</TabsTrigger>
+              <TabsTrigger value="arudha">Arudha Padas</TabsTrigger>
               <TabsTrigger value="predictions">Predictions</TabsTrigger>
             </TabsList>
 
@@ -570,6 +594,37 @@ export default function AstrologyJaiminiPage() {
                   </div>
                 ) : <p className="text-muted-foreground text-sm">No occupied Argala positions were found for Lagna.</p>}
                 <p className="text-muted-foreground text-[11px] leading-relaxed">{data.methodology}</p>
+              </GlassCard>
+            </TabsContent>
+
+            <TabsContent value="arudha" className="space-y-4">
+              <GlassCard className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg">Arudha Padas</h2>
+                    <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                      Image/reflection points for all twelve houses. AL is the first pada and UL is
+                      the twelfth-house pada; open each row to audit the double-count and exception.
+                    </p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Badge variant="outline">AL {data.arudhaPadas.arudhaLagna}</Badge>
+                    <Badge variant="outline">UL {data.arudhaPadas.upapadaLagna}</Badge>
+                  </div>
+                </div>
+                <p className="text-muted-foreground text-[11px] leading-relaxed">{data.arudhaPadas.convention}</p>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.arudhaPadas.rows.map((row) => (
+                    <details key={row.code} className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm">
+                        <span className="font-medium">{row.code} · {row.padaSign}</span>
+                        <Badge variant="outline">H{row.house}</Badge>
+                      </summary>
+                      <p className="text-muted-foreground mt-2 text-xs">{row.houseSign} · lord {row.lord}{row.lordSign ? ` in ${row.lordSign}` : " unavailable"}</p>
+                      <p className="mt-2 text-[11px] leading-relaxed">{row.calculation}</p>
+                    </details>
+                  ))}
+                </div>
               </GlassCard>
             </TabsContent>
 
@@ -721,6 +776,15 @@ export default function AstrologyJaiminiPage() {
                         ? `Karakamsha sign: ${data.atmakaraka.karakamsha.sign}`
                         : "Karakamsha not fully available."}
                     </p>
+                    <div className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                      <p>D1 AK sign: {data.atmakaraka.karakamsha.d1Sign ?? "—"}</p>
+                      <p>D9 AK sign: {data.atmakaraka.karakamsha.d9Sign ?? "—"}</p>
+                      <p>D9 house: {data.atmakaraka.karakamsha.d9House ?? "—"}</p>
+                      <p>D9 sign lord: {data.atmakaraka.karakamsha.signLord ?? "—"}</p>
+                      <p className="col-span-2">
+                        D1 Lagna relation: {data.atmakaraka.karakamsha.relativeToD1Lagna ? `H${data.atmakaraka.karakamsha.relativeToD1Lagna}` : "—"}
+                      </p>
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {data.atmakaraka.karakamsha.planetsInKarakamsha.length ? (
                         data.atmakaraka.karakamsha.planetsInKarakamsha.map((planet) => (

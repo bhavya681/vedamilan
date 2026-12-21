@@ -587,6 +587,16 @@ export default function AstrologyBnnPage() {
               </div>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {data.advanced.signGroups.map((group) => (
+                <div key={group.label} className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                  <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Jupiter {group.label}</p>
+                  <p className="mt-1 text-xs">{group.signs.join(" · ") || "Unavailable"}</p>
+                  <p className="text-muted-foreground mt-1 text-[11px]">{group.planets.length ? group.planets.join(", ") : "No natal planets"}</p>
+                </div>
+              ))}
+            </div>
+
             {data.advanced.hits.length ? (
               <div className="grid gap-3 md:grid-cols-2">
                 {data.advanced.hits.map((hit) => (
@@ -599,12 +609,26 @@ export default function AstrologyBnnPage() {
                       <Badge variant="outline">{hit.confidence}</Badge>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed">{hit.supportiveExpression}</p>
+                    <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">Evidence: {hit.technicalExplanation}</p>
                     <p className="text-muted-foreground mt-2 text-xs leading-relaxed">Caution: {hit.challengingExpression}</p>
                     <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">{hit.timingIndicators.join(" ")}</p>
                   </div>
                 ))}
               </div>
             ) : <p className="text-muted-foreground text-xs">No complete advanced combination matched this focus. Nothing has been inferred from partial evidence.</p>}
+
+            {data.advanced.transitActivations.length ? (
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Transit activations</p>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
+                  {data.advanced.transitActivations.slice(0, 6).map((activation, index) => (
+                    <li key={`${activation.hitId}-${activation.transitPlanet}-${activation.natalPlanet}-${index}`}>
+                      {activation.explanation}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             <p className="text-muted-foreground border-border/50 border-t pt-3 text-[11px] leading-relaxed">
               {data.advanced.methodology} {data.advanced.limitations.join(" ")}

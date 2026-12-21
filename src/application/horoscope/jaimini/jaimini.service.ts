@@ -18,10 +18,13 @@ import {
   type KarakaMapEdge,
   type KarakaProfile,
   type KarakamshaSnapshot,
+  type KarakaInterpretationContext,
 } from "./jaimini-interpreter";
 import { computeJaiminiPredictions, type JaiminiPredictions } from "./jaimini-predictions";
 import { computeArgala, type ArgalaRow } from "./argala";
 import { computeCharaDasha, type CharaDashaPeriod } from "./chara-dasha";
+import { computeArudhaPadas, type ArudhaPadas } from "../arudha-pada";
+import { buildNavamsaChart } from "../navamsa-chart";
 
 export type JaiminiLab = {
   calculatedFromChart: true;
@@ -40,6 +43,7 @@ export type JaiminiLab = {
     current: CharaDashaPeriod | null;
   } | null;
   argala: ArgalaRow[];
+  arudhaPadas: ArudhaPadas;
   methodology: string;
 };
 
@@ -83,6 +87,17 @@ export class JaiminiKarakaService {
     const karakas = computeCharaKarakas(planets, options);
     const predictions = computeJaiminiPredictions(karakas, planets, lagna);
     const argala = computeArgala(planets);
+    const arudhaPadas = computeArudhaPadas({ lagnaSign, planets });
+    const d9 = buildNavamsaChart({
+      planets,
+      lagnaSign,
+      lagnaDegree: lagna.lagnaDegree,
+      lagnaLongitude: lagna.lagnaLongitude,
+    });
+    const interpretationContext: KarakaInterpretationContext = {
+      planets,
+      d9Planets: d9.planets,
+    };
     const charaDasha = birth
       ? computeCharaDasha({
           lagnaSign,
@@ -93,7 +108,7 @@ export class JaiminiKarakaService {
     return {
       calculatedFromChart: true,
       karakas,
-      profiles: karakas.rows.map((row) => interpretKaraka(row)),
+      profiles: karakas.rows.map((row) => interpretKaraka(row, interpretationContext)),
       atmakaraka: interpretAtmakaraka(karakas, planets, lagna),
       amatyakaraka: interpretAmatyakaraka(karakas),
       darakaraka: interpretDarakaraka(karakas, planets, lagnaSign, lagna),
@@ -102,6 +117,7 @@ export class JaiminiKarakaService {
       lagnaSign,
       charaDasha,
       argala,
+      arudhaPadas,
       methodology:
         "Jaimini layer: Chara Karakas, sign-based Argala and an explicit Chara Dasha convention. Jaimini results complement the Parashari chart and Vimshottari timing; they do not replace them.",
     };

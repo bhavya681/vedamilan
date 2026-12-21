@@ -1,4 +1,4 @@
-import { SIGNS } from "@/application/horoscope/vedic-constants";
+import { longitudeToSign, SIGNS } from "@/application/horoscope/vedic-constants";
 import type { BnnPlanet } from "./bnn-patterns";
 
 export type BnnQuestion =
@@ -57,6 +57,7 @@ export type BnnAdvancedAnalysis = {
   jupiterReference: { sign: string | null; signId: number | null };
   signGroups: BnnSignGroup[];
   degreeSequence: BnnDegreeSequenceRow[];
+  transitPlanets: Array<{ planet: string; sign: string }>;
   retrogradeInfluences: BnnRetrogradeInfluence[];
   hits: BnnAdvancedHit[];
   transitActivations: Array<{
@@ -111,20 +112,27 @@ function signAt(base: number, offset: number): string {
   return SIGNS[(base + offset + 120) % 12] ?? "Aries";
 }
 
-function sameOrTrinal(a: string, b: string): "same_sign" | "trinal" | null {
-  const ai = signId(a);
-  const bi = signId(b);
-  if (ai < 0 || bi < 0) return null;
-  const diff = (bi - ai + 12) % 12;
-  if (diff === 0) return "same_sign";
-  if (diff === 4 || diff === 8) return "trinal";
-  return null;
+function allSameOrTrinal(signs: string[]): "same_sign" | "trinal" | null {
+  if (!signs.length) return null;
+  if (signs.every((sign) => sign === signs[0])) return "same_sign";
+  const base = signId(signs[0]!);
+  if (base < 0) return null;
+  return signs.every((sign) => {
+    const current = signId(sign);
+    const diff = (current - base + 12) % 12;
+    return diff === 0 || diff === 4 || diff === 8;
+  }) ? "trinal" : null;
 }
 
 function degreeInSign(planet: BnnPlanet): number | null {
   return typeof planet.longitude === "number" && Number.isFinite(planet.longitude)
-    ? ((planet.longitude % 30) + 30) % 30
+    ? longitudeToSign(planet.longitude).degreeInSign
     : null;
+}
+
+function canonicalisePlanet(planet: BnnPlanet): BnnPlanet {
+  if (typeof planet.longitude !== "number" || !Number.isFinite(planet.longitude)) return planet;
+  return { ...planet, sign: longitudeToSign(planet.longitude).sign };
 }
 
 function relevant(planets: string[], question: BnnQuestion): boolean {
@@ -141,7 +149,12 @@ export function buildBnnAdvancedAnalysis(input: {
   currentAntar?: string | null;
 }): BnnAdvancedAnalysis {
   const question = input.question ?? "general";
-  const planets = input.planets.filter((planet) => signId(planet.sign) >= 0);
+  // Exact longitude is authoritative at 0°/30°/360° sign boundaries. The stored sign is
+  // retained by the chart engine, but this layer canonicalises it before grouping so a stale
+  // display sign cannot move a planet into the wrong Jupiter group.
+  const planets = input.planets
+    .map(canonicalisePlanet)
+    .filter((planet) => signId(planet.sign) >= 0);
   const jupiter = planets.find((planet) => planet.planet === "Jupiter");
   const jupiterId = jupiter ? signId(jupiter.sign) : -1;
   const groupDefs = [
@@ -175,21 +188,26 @@ export function buildBnnAdvancedAnalysis(input: {
   });
   const byName = new Map(planets.map((planet) => [planet.planet, planet]));
   const hits: BnnAdvancedHit[] = [];
+  const seenCombinations = new Set<string>();
   for (const rule of RULES) {
     if (!rule.questions.includes(question) && question !== "general") continue;
     const matched = rule.planets.filter((planet) => byName.has(planet));
     if (matched.length < rule.planets.length || !relevant(rule.planets, question)) continue;
-    let relationship: BnnAdvancedHit["relationship"] | null = null;
-    for (let i = 0; i < rule.planets.length && !relationship; i += 1) {
-      for (let j = i + 1; j < rule.planets.length && !relationship; j += 1) {
-        const a = byName.get(rule.planets[i]!);
-        const b = byName.get(rule.planets[j]!);
-        relationship = a && b ? sameOrTrinal(a.sign, b.sign) : null;
-      }
-    }
-    const ordered = new Set(degreeSequence.slice(0, 4).map((row) => row.planet));
-    if (!relationship && rule.planets.filter((planet) => ordered.has(planet)).length >= 2) relationship = "degree_sequence";
+    const relationship = allSameOrTrinal(
+      rule.planets.map((planet) => byName.get(planet)!.sign),
+    ) ?? (() => {
+      const orderedRows = degreeSequence.filter((row) => rule.planets.includes(row.planet));
+      const orderSpan = orderedRows.length
+        ? Math.max(...orderedRows.map((row) => row.order)) - Math.min(...orderedRows.map((row) => row.order))
+        : Number.POSITIVE_INFINITY;
+      return orderedRows.length === rule.planets.length && orderSpan < rule.planets.length
+        ? "degree_sequence" as const
+        : null;
+    })();
     if (!relationship) continue;
+    const combinationKey = `${question}:${rule.id}:${rule.planets.slice().sort().join("+")}`;
+    if (seenCombinations.has(combinationKey)) continue;
+    seenCombinations.add(combinationKey);
     hits.push({
       id: `advanced:${rule.id}:${question}`,
       question,
@@ -218,6 +236,9 @@ export function buildBnnAdvancedAnalysis(input: {
     jupiterReference: { sign: jupiter?.sign ?? null, signId: jupiterId >= 0 ? jupiterId : null },
     signGroups,
     degreeSequence,
+    transitPlanets: (input.transitPlanets ?? [])
+      .filter((transit) => signId(transit.sign) >= 0)
+      .map((transit) => ({ planet: transit.planet, sign: transit.sign })),
     retrogradeInfluences,
     hits,
     transitActivations,

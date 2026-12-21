@@ -1,6 +1,6 @@
 import { longitudeToNavamsaSign } from "@/application/horoscope/navamsa";
 import { buildNavamsaChart, navamsaPlanet } from "@/application/horoscope/navamsa-chart";
-import { SIGNS } from "@/application/horoscope/vedic-constants";
+import { HOUSE_LORDS, SIGNS } from "@/application/horoscope/vedic-constants";
 import { seventhLord } from "@/application/rules/shukra-milan";
 import type { CharaKarakaResult, CharaKarakaRow } from "./chara-karaka";
 import { describeLink, karakaLink, type JaiminiLink } from "./jaimini-aspects";
@@ -41,11 +41,21 @@ export type KarakaProfile = {
   calculation: string[];
 };
 
+export type KarakaInterpretationContext = {
+  planets?: Array<{ planet: string; sign: string; house: number; longitude?: number }>;
+  d9Planets?: Array<{ planet: string; sign: string; house: number }>;
+};
+
 export type KarakamshaSnapshot = {
   available: boolean;
   sign: string | null;
   signId: number | null;
   planetsInKarakamsha: string[];
+  d1Sign: string | null;
+  d9Sign: string | null;
+  d9House: number | null;
+  signLord: string | null;
+  relativeToD1Lagna: number | null;
   note: string;
 };
 
@@ -102,7 +112,10 @@ function planetNature(planet: string): string {
   return PLANET_NATURE[planet] ?? "this graha's natural significations";
 }
 
-export function interpretKaraka(row: CharaKarakaRow): KarakaProfile {
+export function interpretKaraka(
+  row: CharaKarakaRow,
+  context: KarakaInterpretationContext = {},
+): KarakaProfile {
   const dignity =
     row.dignity === "Exalted"
       ? "exaltation may support easier expression of this karaka"
@@ -112,6 +125,10 @@ export function interpretKaraka(row: CharaKarakaRow): KarakaProfile {
           ? "own-sign placement supports a native, self-directed expression"
           : "neutral dignity — expression depends more on house and aspects";
 
+  const conjunctions = (context.planets ?? [])
+    .filter((planet) => planet.planet !== row.planet && planet.sign === row.sign)
+    .map((planet) => planet.planet);
+  const d9 = context.d9Planets?.find((planet) => planet.planet === row.planet);
   return {
     row,
     coreThemes: [
@@ -122,6 +139,9 @@ export function interpretKaraka(row: CharaKarakaRow): KarakaProfile {
     growthThemes: [
       `House ${row.house} colours this karaka through ${houseLine(row.house)}.`,
       `Sign lord ${row.signLord} becomes a supporting actor for how ${row.abbreviation} manifests.`,
+      conjunctions.length
+        ? `Same-sign occupants: ${conjunctions.join(", ")}; their significations blend with this karaka.`
+        : "No same-sign conjunction was recorded for this karaka.",
     ],
     strengths: [
       `When well-supported, ${row.planet} as ${row.abbreviation} can emphasise ${planetNature(row.planet)} in the field of ${row.englishRole.toLowerCase()}.`,
@@ -142,6 +162,8 @@ export function interpretKaraka(row: CharaKarakaRow): KarakaProfile {
       `House = ${row.house}`,
       `Dignity = ${row.dignity ?? "—"}`,
       row.tiedWith.length ? `Tied with = ${row.tiedWith.join(", ")}` : "No ranking tie",
+      conjunctions.length ? `Same-sign conjunctions = ${conjunctions.join(", ")}` : "Same-sign conjunctions = none",
+      d9 ? `D9 = ${d9.sign}, house ${d9.house}` : "D9 = unavailable",
     ],
   };
 }
@@ -160,6 +182,11 @@ export function interpretAtmakaraka(
         sign: null,
         signId: null,
         planetsInKarakamsha: [],
+        d1Sign: null,
+        d9Sign: null,
+        d9House: null,
+        signLord: null,
+        relativeToD1Lagna: null,
         note: "Atmakaraka could not be computed — regenerate kundli.",
       },
     };
@@ -178,6 +205,11 @@ export function interpretAtmakaraka(
         sign: longitudeToNavamsaSign(ak.longitude).sign,
         signId: longitudeToNavamsaSign(ak.longitude).signId,
         planetsInKarakamsha: [],
+        d1Sign: ak.sign,
+        d9Sign: longitudeToNavamsaSign(ak.longitude).sign,
+        d9House: null,
+        signLord: HOUSE_LORDS[longitudeToNavamsaSign(ak.longitude).sign as keyof typeof HOUSE_LORDS] ?? null,
+        relativeToD1Lagna: relativeSignHouse(lagna.lagnaSign, ak.sign),
         note: "Karakamsha sign is the D9 sign of the Atmakaraka. Other D9 occupants need exact longitudes.",
       },
     };
@@ -197,9 +229,20 @@ export function interpretAtmakaraka(
       sign: akD9.sign,
       signId: akD9.signId,
       planetsInKarakamsha: occupants,
-      note: `Karakamsha is the Navamsa (D9) sign of the Atmakaraka (${ak.planet}). Occupants listed are planets whose D9 sign is ${akD9.sign}.`,
+      d1Sign: ak.sign,
+      d9Sign: akD9.sign,
+      d9House: d9.planets.find((planet) => planet.planet === ak.planet)?.house ?? null,
+      signLord: HOUSE_LORDS[akD9.sign as keyof typeof HOUSE_LORDS] ?? null,
+      relativeToD1Lagna: relativeSignHouse(lagna.lagnaSign, ak.sign),
+      note: `Karakamsha uses the Navamsa (D9) sign occupied by the Atmakaraka ${ak.planet}; it is not the D9 Lagna. Occupants listed are planets whose D9 sign is ${akD9.sign}.`,
     },
   };
+}
+
+function relativeSignHouse(fromSign: string, toSign: string): number | null {
+  const from = SIGNS.indexOf(fromSign as (typeof SIGNS)[number]);
+  const to = SIGNS.indexOf(toSign as (typeof SIGNS)[number]);
+  return from >= 0 && to >= 0 ? ((to - from + 12) % 12) + 1 : null;
 }
 
 export function interpretAmatyakaraka(result: CharaKarakaResult): AmatyaCareer | null {
