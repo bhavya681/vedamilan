@@ -154,6 +154,36 @@ type JaiminiLab = {
     }>;
   };
   lagnaSign: string;
+  methodology: string;
+  charaDasha: {
+    methodology: string;
+    direction: string;
+    periods: Array<{
+      sign: string;
+      lord: string;
+      years: number;
+      startDate: string;
+      endDate: string;
+      current: boolean;
+    }>;
+    current: {
+      sign: string;
+      lord: string;
+      years: number;
+      startDate: string;
+      endDate: string;
+      current: boolean;
+    } | null;
+  } | null;
+  argala: Array<{
+    targetSign: string;
+    sourceSign: string;
+    relativeHouse: number;
+    type: string;
+    planets: string[];
+    obstructed: boolean;
+    explanation: string;
+  }>;
 };
 
 function KarakaSummary({
@@ -472,8 +502,76 @@ export default function AstrologyJaiminiPage() {
               <TabsTrigger value="atma">Atmakaraka</TabsTrigger>
               <TabsTrigger value="amatya">Career</TabsTrigger>
               <TabsTrigger value="dara">Marriage</TabsTrigger>
+              <TabsTrigger value="chara-dasha">Chara Dasha</TabsTrigger>
+              <TabsTrigger value="argala">Argala</TabsTrigger>
               <TabsTrigger value="predictions">Predictions</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="chara-dasha" className="space-y-4">
+              <GlassCard className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg">Chara Dasha timeline</h2>
+                    <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                      A sign-based Jaimini timing layer. It is shown separately from Vimshottari so
+                      the two timing systems are never silently blended.
+                    </p>
+                  </div>
+                  <Badge variant="outline">{data.charaDasha?.direction ?? "Unavailable"}</Badge>
+                </div>
+                {data.charaDasha ? (
+                  <>
+                    {data.charaDasha.current ? (
+                      <div className="border-gold/25 bg-gold/[0.05] rounded-xl border p-3">
+                        <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Current sign period</p>
+                        <p className="font-display mt-1 text-xl">{data.charaDasha.current.sign}</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Lord {data.charaDasha.current.lord} · {data.charaDasha.current.years} years · {new Date(data.charaDasha.current.startDate).toLocaleDateString()} – {new Date(data.charaDasha.current.endDate).toLocaleDateString()}</p>
+                      </div>
+                    ) : null}
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {data.charaDasha.periods.map((period) => (
+                        <div key={`${period.sign}-${period.startDate}`} className={cn("border-border/50 rounded-xl border p-3", period.current && "border-emerald-500/40 bg-emerald-500/5")}>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-medium text-sm">{period.sign}</p>
+                            {period.current ? <Badge variant="outline">Current</Badge> : null}
+                          </div>
+                          <p className="text-muted-foreground mt-1 text-xs">Lord {period.lord} · {period.years} years</p>
+                          <p className="text-muted-foreground mt-1 text-[11px]">{new Date(period.startDate).toLocaleDateString()} – {new Date(period.endDate).toLocaleDateString()}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-muted-foreground text-[11px] leading-relaxed">{data.charaDasha.methodology}</p>
+                  </>
+                ) : <p className="text-muted-foreground text-sm">Birth details are required to calculate Chara Dasha.</p>}
+              </GlassCard>
+            </TabsContent>
+
+            <TabsContent value="argala" className="space-y-4">
+              <GlassCard className="space-y-3">
+                <div>
+                  <h2 className="font-display text-lg">Argala on Lagna</h2>
+                  <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                    Sign-based intervention and obstruction around {data.lagnaSign}. Occupants and
+                    the calculation are shown explicitly so this layer can be audited.
+                  </p>
+                </div>
+                {data.argala.filter((row) => row.targetSign === data.lagnaSign).length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {data.argala.filter((row) => row.targetSign === data.lagnaSign).map((row, index) => (
+                      <div key={`${row.type}-${row.sourceSign}-${index}`} className={cn("border-border/50 rounded-xl border p-3", row.type === "virodhargala" ? "bg-rose/5" : "bg-muted/10")}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-medium text-sm capitalize">{row.type}</p>
+                          <Badge variant="outline">{row.relativeHouse}th from Lagna</Badge>
+                        </div>
+                        <p className="text-muted-foreground mt-1 text-xs">{row.sourceSign} · {row.planets.join(", ")}</p>
+                        <p className="mt-2 text-xs leading-relaxed">{row.explanation}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-muted-foreground text-sm">No occupied Argala positions were found for Lagna.</p>}
+                <p className="text-muted-foreground text-[11px] leading-relaxed">{data.methodology}</p>
+              </GlassCard>
+            </TabsContent>
 
             <TabsContent value="karakas" className="space-y-4">
               <p className="text-muted-foreground text-xs leading-relaxed">

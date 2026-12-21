@@ -1,4 +1,4 @@
-import { Horoscope } from "@/infrastructure/database/models";
+import { BirthDetails, Horoscope } from "@/infrastructure/database/models";
 import { connectMongo } from "@/infrastructure/database/mongodb";
 import { NotFoundError } from "@/lib/utils/error-handler";
 import {
@@ -20,6 +20,8 @@ import {
   type KarakamshaSnapshot,
 } from "./jaimini-interpreter";
 import { computeJaiminiPredictions, type JaiminiPredictions } from "./jaimini-predictions";
+import { computeArgala, type ArgalaRow } from "./argala";
+import { computeCharaDasha, type CharaDashaPeriod } from "./chara-dasha";
 
 export type JaiminiLab = {
   calculatedFromChart: true;
@@ -31,6 +33,14 @@ export type JaiminiLab = {
   map: KarakaMapEdge[];
   predictions: JaiminiPredictions;
   lagnaSign: string;
+  charaDasha: {
+    methodology: string;
+    direction: string;
+    periods: CharaDashaPeriod[];
+    current: CharaDashaPeriod | null;
+  } | null;
+  argala: ArgalaRow[];
+  methodology: string;
 };
 
 type StoredPlanet = KarakaPlanetInput & { nakshatra?: string };
@@ -51,7 +61,10 @@ function asPlanets(raw: unknown): StoredPlanet[] {
 export class JaiminiKarakaService {
   async forUser(userId: string, options: CharaKarakaOptions = {}): Promise<JaiminiLab> {
     await connectMongo();
-    const chart = await Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean();
+    const [chart, birth] = await Promise.all([
+      Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean(),
+      BirthDetails.findOne({ userId }).lean(),
+    ]);
     if (!chart) throw new NotFoundError("Generate kundli first");
 
     const planets = asPlanets(chart.planets);
@@ -69,6 +82,14 @@ export class JaiminiKarakaService {
 
     const karakas = computeCharaKarakas(planets, options);
     const predictions = computeJaiminiPredictions(karakas, planets, lagna);
+    const argala = computeArgala(planets);
+    const charaDasha = birth
+      ? computeCharaDasha({
+          lagnaSign,
+          planets,
+          birthDate: new Date(birth.birthDate),
+        })
+      : null;
     return {
       calculatedFromChart: true,
       karakas,
@@ -79,6 +100,10 @@ export class JaiminiKarakaService {
       map: karakaRelationshipMap(karakas),
       predictions,
       lagnaSign,
+      charaDasha,
+      argala,
+      methodology:
+        "Jaimini layer: Chara Karakas, sign-based Argala and an explicit Chara Dasha convention. Jaimini results complement the Parashari chart and Vimshottari timing; they do not replace them.",
     };
   }
 

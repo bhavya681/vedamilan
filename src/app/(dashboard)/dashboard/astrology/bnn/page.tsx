@@ -97,6 +97,47 @@ type NakshatraPredictions = {
   notes: string[];
 };
 
+type BnnAdvanced = {
+  question: string;
+  methodology: string;
+  jupiterReference: { sign: string | null; signId: number | null };
+  signGroups: Array<{ label: string; signs: string[]; planets: string[] }>;
+  degreeSequence: Array<{
+    planet: string;
+    sign: string;
+    degreeInSign: number;
+    isRetrograde: boolean;
+    order: number;
+  }>;
+  retrogradeInfluences: Array<{
+    planet: string;
+    actualSign: string;
+    previousSign: string;
+    included: boolean;
+    explanation: string;
+  }>;
+  hits: Array<{
+    id: string;
+    title: string;
+    planets: string[];
+    relationship: string;
+    technicalExplanation: string;
+    supportiveExpression: string;
+    challengingExpression: string;
+    timingIndicators: string[];
+    confidence: string;
+    limitation: string;
+  }>;
+  transitActivations: Array<{
+    hitId: string;
+    transitPlanet: string;
+    natalPlanet: string;
+    transitSign: string;
+    explanation: string;
+  }>;
+  limitations: string[];
+};
+
 type BnnLab = {
   methodology: string;
   lagnaSign: string;
@@ -113,6 +154,7 @@ type BnnLab = {
     notes: string[];
   };
   nakshatraPredictions: NakshatraPredictions;
+  advanced: BnnAdvanced;
 };
 
 const THEME_ICON: Record<string, LucideIcon> = {
@@ -363,13 +405,15 @@ function NakshatraCard({ nak }: { nak: NakshatraPrediction }) {
 }
 
 export default function AstrologyBnnPage() {
+  const [question, setQuestion] = useState("general");
   const [data, setData] = useState<BnnLab | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [openWhy, setOpenWhy] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetch("/api/astrology/bnn")
+    setLoading(true);
+    void fetch(`/api/astrology/bnn?question=${question}`)
       .then((r) => r.json())
       .then((json) => {
         if (!json.success) {
@@ -380,7 +424,7 @@ export default function AstrologyBnnPage() {
       })
       .catch(() => setError("Unable to load BNN analysis"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [question]);
 
   const activeThemes = data?.themes.filter((t) => t.activation.status === "activated") ?? [];
   const latentThemes = data?.themes.filter((t) => t.activation.status !== "activated") ?? [];
@@ -469,6 +513,103 @@ export default function AstrologyBnnPage() {
               {data.emptyNote}
             </GlassCard>
           ) : null}
+
+          <GlassCard className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-display text-xl">Advanced BNN synthesis</h2>
+                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                  Jupiter-reference sign groups, degree order, retrograde context and a focused
+                  question filter. These are interpretive indicators and remain subordinate to
+                  dasha, transit and real-life context.
+                </p>
+              </div>
+              <label className="text-muted-foreground flex items-center gap-2 text-xs">
+                Focus
+                <select
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  className="border-border bg-background text-foreground rounded-lg border px-2.5 py-2 text-xs"
+                >
+                  {[
+                    ["general", "General"],
+                    ["career", "Career"],
+                    ["business", "Business"],
+                    ["wealth", "Wealth"],
+                    ["marriage", "Marriage"],
+                    ["property", "Property"],
+                    ["education", "Education"],
+                    ["spirituality", "Spirituality"],
+                    ["family", "Family"],
+                  ].map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Jupiter reference</p>
+                <p className="font-display mt-1 text-xl">{data.advanced.jupiterReference.sign ?? "Unavailable"}</p>
+                <p className="text-muted-foreground mt-1 text-[11px]">1–5–9, 3–7–11, 2–6–10 and 4–8–12 groups</p>
+              </div>
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Advanced combinations</p>
+                <p className="font-display mt-1 text-xl">{data.advanced.hits.length}</p>
+                <p className="text-muted-foreground mt-1 text-[11px]">Filtered for {data.advanced.question}</p>
+              </div>
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Transit review windows</p>
+                <p className="font-display mt-1 text-xl">{data.advanced.transitActivations.length}</p>
+                <p className="text-muted-foreground mt-1 text-[11px]">Activation is a review signal, not a promise</p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Degree sequence</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {data.advanced.degreeSequence.length ? data.advanced.degreeSequence.map((row) => (
+                    <Badge key={`${row.planet}-${row.order}`} variant="outline">
+                      {row.order}. {row.planet} {row.degreeInSign.toFixed(1)}° {row.isRetrograde ? "R" : ""}
+                    </Badge>
+                  )) : <span className="text-muted-foreground text-xs">Exact longitude unavailable.</span>}
+                </div>
+              </div>
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Retrograde context</p>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
+                  {data.advanced.retrogradeInfluences.length ? data.advanced.retrogradeInfluences.map((row) => (
+                    <li key={row.planet}>{row.explanation}</li>
+                  )) : <li className="text-muted-foreground">No retrograde planets recorded.</li>}
+                </ul>
+              </div>
+            </div>
+
+            {data.advanced.hits.length ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                {data.advanced.hits.map((hit) => (
+                  <div key={hit.id} className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-medium text-sm">{hit.title}</h3>
+                        <p className="text-muted-foreground mt-1 text-[11px]">{hit.planets.join(" + ")} · {hit.relationship}</p>
+                      </div>
+                      <Badge variant="outline">{hit.confidence}</Badge>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed">{hit.supportiveExpression}</p>
+                    <p className="text-muted-foreground mt-2 text-xs leading-relaxed">Caution: {hit.challengingExpression}</p>
+                    <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">{hit.timingIndicators.join(" ")}</p>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-muted-foreground text-xs">No complete advanced combination matched this focus. Nothing has been inferred from partial evidence.</p>}
+
+            <p className="text-muted-foreground border-border/50 border-t pt-3 text-[11px] leading-relaxed">
+              {data.advanced.methodology} {data.advanced.limitations.join(" ")}
+            </p>
+          </GlassCard>
 
           {activeThemes.length ? (
             <section className="space-y-3">

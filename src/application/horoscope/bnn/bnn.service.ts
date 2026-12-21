@@ -17,6 +17,11 @@ import {
   computeNakshatraPredictions,
   type NakshatraPredictions,
 } from "./bnn-nakshatra-predictions";
+import {
+  buildBnnAdvancedAnalysis,
+  type BnnAdvancedAnalysis,
+  type BnnQuestion,
+} from "./bnn-advanced";
 
 export type BnnLab = {
   calculatedFromChart: true;
@@ -30,6 +35,7 @@ export type BnnLab = {
   emptyNote: string | null;
   saturnCareer: SaturnCareerPrediction;
   nakshatraPredictions: NakshatraPredictions;
+  advanced: BnnAdvancedAnalysis;
 };
 
 function asPlanets(raw: unknown): BnnPlanet[] {
@@ -45,7 +51,10 @@ function asPlanets(raw: unknown): BnnPlanet[] {
 }
 
 export class BnnAnalysisService {
-  async forUser(userId: string): Promise<BnnLab> {
+  async forUser(
+    userId: string,
+    options: { question?: BnnQuestion; retrogradePreviousSign?: boolean } = {},
+  ): Promise<BnnLab> {
     await connectMongo();
     const [chart, dasha] = await Promise.all([
       Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean(),
@@ -107,6 +116,14 @@ export class BnnAnalysisService {
       moonInput?.nakshatra ?? undefined,
       moonInput ? moonInput.longitude : 0,
     );
+    const advanced = buildBnnAdvancedAnalysis({
+      planets,
+      question: options.question,
+      retrogradePreviousSign: options.retrogradePreviousSign,
+      transitPlanets: transitSigns,
+      currentMaha: dasha?.currentMaha ?? null,
+      currentAntar: dasha?.currentAntar ?? null,
+    });
 
     return {
       calculatedFromChart: true,
@@ -125,6 +142,7 @@ export class BnnAnalysisService {
         : "No documented BNN theme patterns matched this chart. Advanced combinations not in the v1 rule set are not invented.",
       saturnCareer: computeSaturnCareer(saturnInput, lagnaSign, connectedPlanets),
       nakshatraPredictions,
+      advanced,
     };
   }
 
