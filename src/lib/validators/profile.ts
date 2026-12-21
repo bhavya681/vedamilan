@@ -72,14 +72,42 @@ export const partnerPreferencesSchema = z.object({
   notes: z.string().max(2000).optional(),
 });
 
+function isValidCivilDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function isValidClockTime(value: string): boolean {
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if (!match) return false;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const second = Number(match[3] ?? 0);
+  return hour <= 23 && minute <= 59 && second <= 59;
+}
+
+export function isValidIanaTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value }).format();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const birthDetailsSchema = z.object({
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  birthTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidCivilDate, "Invalid calendar date"),
+  birthTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).refine(isValidClockTime, "Invalid clock time"),
   birthTimeUnknown: z.boolean().optional(),
   placeName: z.string().min(2).max(200),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  timezone: z.string().min(2).max(64).default("Asia/Kolkata"),
+  timezone: z.string().min(2).max(64).refine(isValidIanaTimezone, "Invalid IANA timezone").default("Asia/Kolkata"),
   ayanamsha: z.string().optional(),
   chartStylePreference: z.enum(["NORTH", "SOUTH", "EAST"]).optional(),
 });

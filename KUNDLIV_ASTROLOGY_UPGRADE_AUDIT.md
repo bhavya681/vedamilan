@@ -130,3 +130,66 @@ Existing D1, D9, D10 and other Varga mappings, Vimshottari, Shadbala, Ashtakavar
 - Production database/user-specific output and AI provider responses still require staging/live smoke testing with real credentials and representative charts.
 - Historical timezone, uncertain birth time and incomplete birth details can materially affect D1/D9/D10 and timing results.
 - Astrology outputs remain interpretive and probabilistic; they are not scientific certainty or professional medical, legal or financial advice.
+
+## Phase 3 real-world validation, AI integrity and production-readiness audit
+
+Date: 2026-12-21
+
+### Phase 3 changes completed
+
+- Birth input validation now rejects impossible civil dates, invalid clock times and invalid IANA timezones at the profile schema boundary.
+- `parseBirthDateTime` no longer silently falls back to IST or UTC when a timezone cannot be resolved. It returns a validation error instead, preventing a plausible-looking but incorrect chart.
+- Added a reproducible Swiss Ephemeris reference-chart test for 1990-01-01 12:00 Asia/Kolkata, New Delhi, Lahiri. It locks Julian day, ayanamsha, Lagna, major planet longitudes, signs, houses, retrograde flags and the Rahu/Ketu 180-degree relationship to the current local engine output. This is a regression baseline, not an independent external ephemeris certification.
+- AI intent routing now distinguishes wealth from career and sends wealth questions to the existing wealth-focused BNN/Jaimini path.
+- AI chat and OpenUI chat responses now expose an authenticated `evidence` trace with separate Parashari, BNN and Jaimini factors, dasha context, supporting factors, conflicting/absent evidence and limitations. The trace is generated only for the authenticated member's own chart; compatibility and Prashna remain separate flows.
+- AI evidence generation is fail-soft: a temporary evidence-service failure is reported as unavailable/uncertain rather than turning an otherwise valid response into a false chart-grounded claim.
+- AI Guru instructions now require source-system attribution and visible disagreement/missing-evidence handling. Existing session-bound tools, candidate allowlisting, conversation ownership checks and rate limits remain in place.
+
+### Phase 3 status matrix
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Swiss Ephemeris input conversion and local reference reproducibility | Implemented and verified | Reference chart, DST conversion, invalid timezone and invalid date/time tests pass. |
+| D1/Varga/Dasha/BNN/Jaimini regression surface | Implemented and verified by automated tests | Existing horoscope suite plus the new reference suite pass. |
+| AI evidence ownership and method-selection contract | Implemented and verified by code inspection and automated security/AI tests | Tool context remains session-bound; evidence is user-scoped and systems are returned separately. |
+| Multi-system synthesis and limitations | Implemented and verified at response-contract level | Chat responses expose Parashari, BNN, Jaimini, supporting/conflicting factors and limitations. |
+| Direct dependency security baseline | Implemented and verified | Patched direct Next.js, MongoDB, Mongoose and Zod versions; full tests, lint and build pass afterward. |
+| Complete dependency vulnerability closure | Blocked by dependency/configuration follow-up | 37 transitive advisories remain; force upgrades were intentionally not applied without compatibility review. |
+| Live production MongoDB/provider responses | Blocked by environment configuration | `MONGODB_URI` is not set; no live database or LLM provider smoke test was claimed. |
+| Browser/manual UX validation | Not run in this audit | No browser/device session was available; automated build and route generation passed. |
+| Physical-device/background capability checks | Not applicable to this web project | No mobile/Android runtime claim is made here. |
+| Verified failing implementation defect | None found in automated checks | The prior timezone fallback and wealth-intent routing gaps were corrected. |
+
+### Phase 3 test and build evidence
+
+- `npx tsc --noEmit --incremental false` — passed.
+- `npm test` — passed: 66 files, 375 tests.
+- `npm run test:horoscope` — passed: 30 files, 172 tests.
+- Focused Phase 3 tests — passed: 4 files, 12 tests; this includes the reference-chart validation and AI ownership/intent tests.
+- `npm run lint` — passed with zero warnings/errors.
+- `npm run build` — passed. Next.js compiled successfully, completed TypeScript, generated 22 static pages and finalized route optimization.
+- Existing live Mongo connectivity test was skipped because `MONGODB_URI` is not configured in this environment.
+
+### Build warnings and remaining production work
+
+- Next.js still reports the existing `middleware` convention deprecation; migrating it to `proxy` was outside this audit because it is not a build failure.
+- Next.js still reports the existing Swiss Ephemeris NFT tracing warning from `next.config.ts`; the build completes, but deployment should verify that the `ephe` data required by Swiss Ephemeris is included in the deployed artifact.
+- `npm audit --omit=dev` was run against the registry. Targeted upgrades were applied for direct runtime dependencies: Next.js/eslint-config-next `16.5.3`, MongoDB `7.9.0`, Mongoose `9.12.2` and Zod `4.6.6`. The audit reduced from 41 to 37 advisories.
+- The remaining audit findings are predominantly transitive packages in Mastra/MCP, Razorpay's Axios dependency, Prisma/better-auth and development tooling (Vitest/Vite). They require broader or breaking upstream upgrades; `npm audit fix --force` was not run. Treat the dependency audit as `Blocked by dependency/configuration follow-up`, not as clean, and review those advisories before a public release.
+- A staging/live smoke test remains required with real MongoDB, configured LLM credentials, representative charts (including DST and uncertain-time cases), and production-like auth/rate-limit configuration.
+- Independent comparison against a trusted external ephemeris/reference chart was not performed; the new reference suite protects against regressions in this repository's current engine output.
+- Astrology remains interpretive and probabilistic. The evidence trace improves transparency; it does not establish scientific accuracy or guarantee events.
+
+### Phase 3 changed files
+
+- `src/lib/validators/profile.ts`
+- `src/application/horoscope/horoscope.service.ts`
+- `src/application/horoscope/__tests__/reference-chart-validation.test.ts`
+- `src/application/ai/chat-intent.ts`
+- `src/application/ai/ai.service.ts`
+- `src/application/ai/__tests__/chat-intent.test.ts`
+- `src/mastra/agents/veda-agents.ts`
+- `src/app/(dashboard)/dashboard/billing/page.tsx`
+- `src/components/i18n/locale-navigation.tsx`
+- `package.json`
+- `package-lock.json`

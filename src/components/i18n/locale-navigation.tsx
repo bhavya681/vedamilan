@@ -57,5 +57,5 @@ export function switchLocale(nextLocale: AppLocale) {
   const { pathname, search, hash } = window.location;
   const stripped = stripLocaleFromPathname(pathname).pathname;
   const target = `${withLocalePrefix(nextLocale, stripped)}${search}${hash}`;
-  window.location.assign(target);
+  window.location.replace(target);
 }

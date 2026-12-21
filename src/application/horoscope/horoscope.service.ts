@@ -3,6 +3,7 @@ import { connectMongo } from "@/infrastructure/database/mongodb";
 import { swissEphemerisService, type AyanamshaMode } from "@/lib/services/swiss-ephemeris";
 import { NotFoundError, ValidationError } from "@/lib/utils/error-handler";
 import { ENGINE_VERSION, longitudeToNakshatra, longitudeToSign } from "./vedic-constants";
+import { isValidIanaTimezone } from "@/lib/validators/profile";
 import {
   buildEastChart,
   buildHouseLords,
@@ -38,6 +39,10 @@ export function parseBirthDateTime(birthDate: Date, birthTime: string, timezone:
   const tz = timezone || "Asia/Kolkata";
   const desiredAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
 
+  if (!isValidIanaTimezone(tz)) {
+    throw new ValidationError(`Invalid IANA timezone: ${tz}`);
+  }
+
   try {
     const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: tz,
@@ -70,12 +75,10 @@ export function parseBirthDateTime(birthDate: Date, birthTime: string, timezone:
       if (Math.abs(diff) < 500) break;
     }
     return new Date(guess);
-  } catch {
-    // Fallback IST if Intl timezone fails
-    if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") {
-      return new Date(Date.UTC(year, month - 1, day, hour - 5, minute - 30, second));
-    }
-    return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  } catch (error) {
+    throw new ValidationError(
+      `Unable to resolve local birth time in timezone ${tz}: ${error instanceof Error ? error.message : "unknown timezone error"}`,
+    );
   }
 }
 

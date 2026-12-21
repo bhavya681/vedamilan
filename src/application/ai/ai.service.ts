@@ -72,6 +72,170 @@ function thanksReply() {
   );
 }
 
+type AstrologyEvidenceTrace = {
+  available: boolean;
+  focus: string;
+  parashari: {
+    system: "Parashari";
+    factors: string[];
+    dasha: { maha: string | null; antar: string | null } | null;
+  } | null;
+  bnn: {
+    system: "BNN";
+    factors: string[];
+    limitations: string[];
+  } | null;
+  jaimini: {
+    system: "Jaimini";
+    factors: string[];
+    limitations: string[];
+  } | null;
+  synthesis: {
+    supporting: string[];
+    conflicting: string[];
+    overall: string;
+  };
+  limitations: string[];
+};
+
+function advancedFocusForIntent(intent: QuestionIntent): "career" | "marriage" | "wealth" | "general" {
+  if (intent === "career") return "career";
+  if (intent === "relationship") return "marriage";
+  return "general";
+}
+
+async function buildAstrologyEvidenceTrace(
+  userId: string,
+  intent: QuestionIntent,
+): Promise<AstrologyEvidenceTrace | null> {
+  try {
+    return await buildAstrologyEvidenceTraceUnsafe(userId, intent);
+  } catch (error) {
+    console.error("Astrology evidence trace unavailable", error);
+    if (!needsAstrologyTools(intent) || intent === "prashna" || intent === "compatibility") return null;
+    return {
+      available: false,
+      focus: advancedFocusForIntent(intent),
+      parashari: null,
+      bnn: null,
+      jaimini: null,
+      synthesis: {
+        supporting: [],
+        conflicting: [],
+        overall: "Multi-system synthesis is temporarily unavailable; the response must not be treated as chart-verified.",
+      },
+      limitations: [
+        `Evidence services could not be read: ${error instanceof Error ? error.message : "unknown error"}`,
+      ],
+    };
+  }
+}
+
+async function buildAstrologyEvidenceTraceUnsafe(
+  userId: string,
+  intent: QuestionIntent,
+): Promise<AstrologyEvidenceTrace | null> {
+  if (!needsAstrologyTools(intent) || intent === "prashna" || intent === "compatibility") return null;
+  await connectMongo();
+  const [chart, dasha] = await Promise.all([
+    Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean(),
+    Dasha.findOne({ userId }).sort({ calculatedAt: -1 }).lean(),
+  ]);
+  if (!chart) {
+    return {
+      available: false,
+      focus: advancedFocusForIntent(intent),
+      parashari: null,
+      bnn: null,
+      jaimini: null,
+      synthesis: {
+        supporting: [],
+        conflicting: [],
+        overall: "No multi-system synthesis is possible until a stored chart is available.",
+      },
+      limitations: ["No stored kundli is available; generate the chart before asking for chart-grounded interpretation."],
+    };
+  }
+
+  const [bnnResult, jaiminiResult] = await Promise.allSettled([
+    bnnAnalysisService.forUser(userId, { question: advancedFocusForIntent(intent) }),
+    jaiminiKarakaService.forUser(userId),
+  ]);
+  const bnn = bnnResult.status === "fulfilled" ? bnnResult.value : null;
+  const jaimini = jaiminiResult.status === "fulfilled" ? jaiminiResult.value : null;
+  const parashariFactors = [
+    `Lagna ${chart.lagnaSign}`,
+    `Moon ${chart.moonSign}`,
+    `Sun ${chart.sunSign}`,
+    ...(chart.planets || [])
+      .filter((planet) => ["Venus", "Jupiter", "Saturn", "Mercury", "Mars"].includes(planet.planet))
+      .map((planet) => `${planet.planet} ${planet.sign} H${planet.house}`),
+    ...(chart.yogas || []).slice(0, 3).map((yoga) => `Yoga ${yoga.name || yoga.code}`),
+  ];
+
+  const supporting: string[] = ["Parashari is the primary chart and dasha context."];
+  const conflicting: string[] = [];
+  if (bnn?.advanced.hits.length) {
+    supporting.push(`BNN returned ${bnn.advanced.hits.length} complete ${advancedFocusForIntent(intent)} combination(s).`);
+  } else {
+    conflicting.push("BNN returned no complete focused combination; this is absence of BNN support, not proof against the Parashari or Jaimini factors.");
+  }
+  if (jaimini?.karakas.rows.length) {
+    supporting.push("Jaimini returned exact-longitude Chara Karaka placements and divisional context.");
+  } else {
+    conflicting.push("Jaimini exact-longitude evidence was unavailable for this chart.");
+  }
+
+  return {
+    available: true,
+    focus: advancedFocusForIntent(intent),
+    parashari: {
+      system: "Parashari",
+      factors: parashariFactors,
+      dasha: dasha
+        ? { maha: dasha.currentMaha ?? null, antar: dasha.currentAntar ?? null }
+        : null,
+    },
+    bnn: bnn
+      ? {
+          system: "BNN",
+          factors: bnn.advanced.hits.slice(0, 5).map(
+            (hit) => `${hit.title} (${hit.planets.join(" + ")}; ${hit.relationship}) — ${hit.technicalExplanation}`,
+          ),
+          limitations: bnn.advanced.limitations,
+        }
+      : null,
+    jaimini: jaimini
+      ? {
+          system: "Jaimini",
+          factors: [
+            ...jaimini.karakas.rows.slice(0, 3).map(
+              (row) => `${row.abbreviation} ${row.planet} ${row.sign} H${row.house}`,
+            ),
+            jaimini.atmakaraka.karakamsha.note,
+            jaimini.charaDasha?.current
+              ? `Current Chara Dasha ${jaimini.charaDasha.current.sign} (${jaimini.charaDasha.current.years} years)`
+              : "Chara Dasha unavailable",
+            `Arudha Lagna ${jaimini.arudhaPadas.arudhaLagna}; Upapada ${jaimini.arudhaPadas.upapadaLagna}`,
+          ],
+          limitations: [
+            "Jaimini conventions vary; the selected Karaka and Chara Dasha conventions are shown in the Jaimini panel.",
+            "Jaimini evidence complements Parashari and does not guarantee an outcome.",
+          ],
+        }
+      : null,
+    synthesis: {
+      supporting,
+      conflicting,
+      overall: "Read Parashari, BNN and Jaimini as parallel methods. Agreement increases contextual support; disagreement remains a limitation and should not be silently merged into one rule.",
+    },
+    limitations: [
+      "Systems are reported separately; agreement is supporting context and disagreement must remain visible.",
+      "Timing context is probabilistic and requires accurate birth details.",
+    ],
+  };
+}
+
 async function guruDeterministicExplain(
   userId: string,
   message: string,
@@ -113,11 +277,7 @@ async function guruDeterministicExplain(
     gochar = null;
   }
 
-  const advancedFocus = intent === "career"
-    ? "career"
-    : intent === "relationship"
-      ? "marriage"
-      : "general";
+  const advancedFocus = advancedFocusForIntent(intent);
   const [bnnAdvanced, jaiminiAdvanced] = await Promise.allSettled([
     bnnAnalysisService.forUser(userId, { question: advancedFocus }),
     jaiminiKarakaService.forUser(userId),
@@ -184,6 +344,21 @@ async function guruDeterministicExplain(
     if (dasha?.currentMaha) {
       lines.push(
         `Work with your current Mahadasha **${dasha.currentMaha}** — steady skill-building usually outperforms rushing.`,
+      );
+    }
+  } else if (intent === "wealth") {
+    lines.push(
+      `For wealth themes, Lagna **${chart.lagnaSign}**, the 2nd/11th-house picture, Jupiter and Venus are important alongside your dasha.`,
+    );
+    const wealthPlanets = chart.planets?.filter((p) => [2, 11].includes(p.house)).slice(0, 2) || [];
+    if (wealthPlanets.length) {
+      lines.push(
+        `Returned chart factors: ${wealthPlanets.map((p) => `**${p.planet}** in **${p.sign}** (house ${p.house})`).join("; ")}.`,
+      );
+    }
+    if (dasha?.currentMaha) {
+      lines.push(
+        `Current Mahadasha **${dasha.currentMaha}** is timing context only; it does not guarantee income or investment results.`,
       );
     }
   } else if (intent === "timing") {
@@ -519,6 +694,7 @@ export class AiService {
       disclaimer: VEDIC_AI_DISCLAIMER,
       model: modelUsed,
       messages: (updated?.messages || messages).slice(-40),
+      evidence: await buildAstrologyEvidenceTrace(userId, intent),
     };
   }
 
@@ -666,6 +842,7 @@ export class AiService {
       disclaimer: VEDIC_AI_DISCLAIMER,
       model: modelUsed,
       messages: (updated?.messages || messages).slice(-40),
+      evidence: await buildAstrologyEvidenceTrace(userId, intent),
     };
   }
 

@@ -20,4 +20,9 @@ describe("chat-intent", () => {
     expect(classifyQuestionIntent("When is a good time this year?")).toBe("timing");
     expect(classifyQuestionIntent("Namaste")).toBe("greeting");
   });
+
+  it("routes wealth questions to the wealth astrology focus", () => {
+    expect(classifyQuestionIntent("What does my wealth and investment outlook show?")).toBe("wealth");
+    expect(needsAstrologyTools("wealth")).toBe(true);
+  });
 });

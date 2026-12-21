@@ -17,6 +17,7 @@ export type QuestionIntent =
   | "astrology"
   | "relationship"
   | "career"
+  | "wealth"
   | "timing"
   | "compatibility"
   | "prashna"
@@ -30,7 +31,9 @@ const ASTRO_RE =
 const RELATIONSHIP_RE =
   /\b(marri|partner|spouse|relat|love|7th|vivah|wedding|compat|boyfriend|girlfriend|husband|wife)/i;
 
-const CAREER_RE = /\b(career|job|work|business|office|success|promotion|money|finance|wealth)/i;
+const CAREER_RE = /\b(career|job|work|business|office|success|promotion)/i;
+
+const WEALTH_RE = /\b(money|finance|wealth|income|salary|savings|investment|investing|property|assets)/i;
 
 const TIMING_RE =
   /\b(when|timing|this (month|year|week)|now|soon|muhurta|gochar|transit|dasha|window)/i;
@@ -62,6 +65,7 @@ export function classifyQuestionIntent(message: string): QuestionIntent {
   if (PRASHNA_RE.test(q)) return "prashna";
   if (RELATIONSHIP_RE.test(q) || /\bcompat/.test(q)) return "relationship";
   if (CAREER_RE.test(q)) return "career";
+  if (WEALTH_RE.test(q)) return "wealth";
   if (TIMING_RE.test(q) && (ASTRO_RE.test(q) || TIMING_RE.test(q))) return "timing";
   if (ASTRO_RE.test(q)) return "astrology";
   if (
@@ -81,6 +85,7 @@ export function needsAstrologyTools(intent: QuestionIntent): boolean {
     intent === "astrology" ||
     intent === "relationship" ||
     intent === "career" ||
+    intent === "wealth" ||
     intent === "timing" ||
     intent === "compatibility" ||
     intent === "prashna" ||

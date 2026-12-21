@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,7 @@ type Subscription = {
 } | null;
 
 export default function BillingPage() {
+  const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [subscription, setSubscription] = useState<Subscription>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,11 +65,11 @@ export default function BillingPage() {
       return;
     }
     if (json.data.checkoutUrl) {
-      window.location.assign(json.data.checkoutUrl);
+      window.location.replace(json.data.checkoutUrl);
       return;
     }
     if (json.data.orderId) {
-      window.location.assign(
+      router.push(
         `${routes.checkout}?orderId=${json.data.orderId}&plan=${planCode}&amount=${json.data.amount}&key=${json.data.keyId || ""}`,
       );
     }
