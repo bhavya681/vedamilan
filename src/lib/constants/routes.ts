@@ -109,6 +109,9 @@ export const routes = {
   bookConsultation: "/dashboard/consultation/book",
   astrologer: "/dashboard/consultation/astrologer",
   calendar: "/dashboard/calendar",
+  /** Canonical views of the shared life-event and Vedic calendar workspace. */
+  lifeTimeline: "/dashboard/calendar?view=life",
+  vedicCalendar: "/dashboard/calendar?view=vedic",
   marriageGuru: "/dashboard/matrimony/marriage-guru",
   matrimonyPrecautions: "/dashboard/matrimony/precautions",
 

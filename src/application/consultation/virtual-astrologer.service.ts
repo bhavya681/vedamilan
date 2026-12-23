@@ -17,6 +17,11 @@ import {
   type VirtualAstrologer,
 } from "@/domain/consultation/virtual-astrologers";
 import { vedaAgents } from "@/mastra/agents/veda-agents";
+import {
+  buildAstrologyEvidenceContext,
+  type AstrologyEvidenceFocus,
+} from "@/application/horoscope/astrology-evidence-bundle";
+import { prepareAstrologyEvidence } from "@/application/horoscope/astrology-evidence.service";
 
 function hasLlmCredentials(): boolean {
   return Boolean(
@@ -153,6 +158,19 @@ export class VirtualAstrologerService {
 
     const { chartSummary, remedyBlock } = await loadChartRemedyContext(input.userId);
     const intent = classifyQuestionIntent(input.message);
+    const evidenceFocus: AstrologyEvidenceFocus = /marriage|relationship|spouse|partner/i.test(intent)
+      ? "marriage"
+      : /career|business|job/i.test(intent)
+        ? "career"
+        : "general";
+    const evidenceBundle = await prepareAstrologyEvidence({
+      userId: input.userId,
+      focus: evidenceFocus,
+      includeAdvanced: needsAstrologyTools(intent),
+      includeGochar: needsAstrologyTools(intent),
+    })
+      .then((prepared) => prepared.bundle)
+      .catch(() => null);
 
     let answer: string;
     let modelUsed = "deterministic-astrologer";
@@ -172,6 +190,7 @@ export class VirtualAstrologerService {
           buildGuruSystemDirectives(intent),
           languageDirective,
           remedyBlock,
+          buildAstrologyEvidenceContext(evidenceBundle),
           isVoice
             ? [
                 "CHANNEL: VOICE CONSULTATION — reply will be spoken aloud.",
@@ -258,6 +277,7 @@ export class VirtualAstrologerService {
       model: modelUsed,
       sources: astrologer.primarySources,
       messages: (updated?.messages || messages).slice(-40),
+      evidenceBundle,
     };
   }
 

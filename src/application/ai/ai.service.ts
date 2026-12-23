@@ -15,6 +15,11 @@ import { matchmakingService } from "@/application/matchmaking/matchmaking.servic
 import { computeGocharForUser } from "@/application/horoscope/gochar.service";
 import { bnnAnalysisService } from "@/application/horoscope/bnn/bnn.service";
 import { jaiminiKarakaService } from "@/application/horoscope/jaimini/jaimini.service";
+import { prepareAstrologyEvidence } from "@/application/horoscope/astrology-evidence.service";
+import {
+  buildAstrologyEvidenceContext,
+  type AstrologyEvidenceBundle,
+} from "@/application/horoscope/astrology-evidence-bundle";
 import { guruUiAgent, vedaAgents, type VedaAgentKey } from "@/mastra/agents/veda-agents";
 import { type YogaItem } from "@/features/ai/components/guru-chart-panels";
 import {
@@ -52,6 +57,16 @@ function hasLlmCredentials(): boolean {
     process.env.OPENAI_API_KEY ||
     process.env.ANTHROPIC_API_KEY,
   );
+}
+
+/** Single prompt assembly boundary used immediately before model.generate(). */
+export function buildAstrologyModelPrompt(
+  sections: Array<string | false | null | undefined>,
+  evidenceBundle: AstrologyEvidenceBundle | null,
+): string {
+  return [...sections, buildAstrologyEvidenceContext(evidenceBundle)]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function greetingReply() {
@@ -102,6 +117,36 @@ function advancedFocusForIntent(intent: QuestionIntent): "career" | "marriage" |
   if (intent === "career") return "career";
   if (intent === "relationship") return "marriage";
   return "general";
+}
+
+function universalEvidenceFocus(
+  intent: QuestionIntent,
+): "career" | "marriage" | "wealth" | "general" {
+  return advancedFocusForIntent(intent);
+}
+
+function needsUniversalEvidence(agent: VedaAgentKey, intent: QuestionIntent): boolean {
+  return (
+    needsAstrologyTools(intent) ||
+    ["ASTROLOGER_GURU", "HOROSCOPE", "MARRIAGE_GURU", "MARRIAGE_TIMING", "VIRTUAL_ASTROLOGER", "COMPATIBILITY"].includes(agent)
+  );
+}
+
+async function prepareUniversalEvidence(userId: string, agent: VedaAgentKey, intent: QuestionIntent) {
+  if (!needsUniversalEvidence(agent, intent)) return null;
+  try {
+    return (
+      await prepareAstrologyEvidence({
+        userId,
+        focus: universalEvidenceFocus(intent),
+        includeAdvanced: true,
+        includeGochar: true,
+      })
+    ).bundle;
+  } catch (error) {
+    console.error("Universal astrology evidence unavailable", error);
+    return null;
+  }
 }
 
 async function buildAstrologyEvidenceTrace(
@@ -595,6 +640,7 @@ export class AiService {
     ];
 
     const intent = classifyQuestionIntent(message);
+    const evidenceBundle = await prepareUniversalEvidence(userId, agent, intent);
 
     let answer: string;
     let modelUsed = "deterministic-explain";
@@ -619,7 +665,7 @@ export class AiService {
       try {
         const agentInstance = vedaAgents[agent];
         const history = formatChatHistory(messages, { limit: 10, excludeLastUser: true });
-        const prompt = [
+        const prompt = buildAstrologyModelPrompt([
           buildGuruSystemDirectives(intent),
           "Tools are already bound to the authenticated member — do not invent user ids.",
           allowlistedCandidate
@@ -633,9 +679,7 @@ export class AiService {
           history ? `Recent conversation:\n${history}` : "This is the start of the conversation.",
           `Classified intent: ${intent}`,
           `Member message: ${message}`,
-        ]
-          .filter(Boolean)
-          .join("\n\n");
+        ], evidenceBundle);
 
         const result = await runWithAiToolContext(
           {
@@ -695,6 +739,7 @@ export class AiService {
       model: modelUsed,
       messages: (updated?.messages || messages).slice(-40),
       evidence: await buildAstrologyEvidenceTrace(userId, intent),
+      evidenceBundle,
     };
   }
 
@@ -747,6 +792,7 @@ export class AiService {
     ];
 
     const intent = classifyQuestionIntent(message);
+    const evidenceBundle = await prepareUniversalEvidence(userId, agent, intent);
 
     const profile = await Profile.findOne({ userId, status: "ACTIVE" }).lean();
     const preferredLanguage =
@@ -762,7 +808,7 @@ export class AiService {
     if (hasLlmCredentials()) {
       try {
         const history = formatChatHistory(messages, { limit: 8, excludeLastUser: true });
-        const prompt = [
+        const prompt = buildAstrologyModelPrompt([
           getGuruUiSystemPrompt(),
           languageInstruction,
           allowlistedCandidate
@@ -774,9 +820,7 @@ export class AiService {
           `Classified intent: ${intent}`,
           history ? `Recent conversation:\n${history}` : "This is the start of the conversation.",
           `Member question: ${message}`,
-        ]
-          .filter(Boolean)
-          .join("\n\n");
+        ], evidenceBundle);
 
         const result = await runWithAiToolContext(
           {
@@ -843,6 +887,7 @@ export class AiService {
       model: modelUsed,
       messages: (updated?.messages || messages).slice(-40),
       evidence: await buildAstrologyEvidenceTrace(userId, intent),
+      evidenceBundle,
     };
   }
 
@@ -877,6 +922,7 @@ export class AiService {
       : withVedicDisclaimer(
           "Namaste. I am **AI Guru**. Generate your kundli from Birth Details, then ask me — I answer in simple, short words from your chart.",
         );
+    const evidenceBundle = await prepareUniversalEvidence(userId, "ASTROLOGER_GURU", "general");
 
     return {
       hasChart: Boolean(chart),
@@ -939,6 +985,7 @@ export class AiService {
         "Explain my Lagna in simple words.",
       ],
       disclaimer: VEDIC_AI_DISCLAIMER,
+      evidenceBundle,
     };
   }
 
@@ -1024,6 +1071,15 @@ export class AiService {
     openingParts.push(
       "Ask about marriage timing, love vs arranged cues, manglik, or when to progress with a match — I stay focused on marriage only.",
     );
+
+    const evidenceBundle = await prepareAstrologyEvidence({
+      userId,
+      focus: "marriage",
+      includeAdvanced: true,
+      includeGochar: true,
+    })
+      .then((prepared) => prepared.bundle)
+      .catch(() => null);
 
     return {
       hasChart: Boolean(chart),
@@ -1114,6 +1170,7 @@ export class AiService {
           }
         : null,
       disclaimer: VEDIC_AI_DISCLAIMER,
+      evidenceBundle,
     };
   }
 }

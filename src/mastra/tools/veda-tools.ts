@@ -12,8 +12,8 @@ import { compatibilityService } from "@/application/rules/compatibility.service"
 import { matchmakingService } from "@/application/matchmaking/matchmaking.service";
 import { computeGocharForUser } from "@/application/horoscope/gochar.service";
 import { prashnaService } from "@/application/horoscope/prashna.service";
-import { bnnAnalysisService } from "@/application/horoscope/bnn/bnn.service";
-import { jaiminiKarakaService } from "@/application/horoscope/jaimini/jaimini.service";
+import { buildAstrologyCalculationMetadata } from "@/application/horoscope/horoscope.service";
+import { prepareAstrologyEvidence } from "@/application/horoscope/astrology-evidence.service";
 
 /**
  * Tools only read calculated engine/DB data.
@@ -86,6 +86,10 @@ export const getHoroscopeTool = createTool({
             })),
           }
         : null,
+      calculation: buildAstrologyCalculationMetadata({
+        ayanamsha: chart.ayanamsha,
+        calculatedAt: chart.calculatedAt,
+      }),
     };
   },
 });
@@ -288,12 +292,14 @@ export const getAdvancedAstrologyTool = createTool({
   execute: async ({ question }) => {
     const userId = requireSessionToolUserId();
     const focus = question ?? "general";
-    const [bnn, jaimini] = await Promise.allSettled([
-      bnnAnalysisService.forUser(userId, { question: focus }),
-      jaiminiKarakaService.forUser(userId),
-    ]);
-    const bnnData = bnn.status === "fulfilled" ? bnn.value : null;
-    const jaiminiData = jaimini.status === "fulfilled" ? jaimini.value : null;
+    const prepared = await prepareAstrologyEvidence({
+      userId,
+      focus,
+      includeAdvanced: true,
+      includeGochar: true,
+    });
+    const bnnData = prepared.advanced.bnn;
+    const jaiminiData = prepared.advanced.jaimini;
     if (!bnnData && !jaiminiData) {
       return {
         found: false as const,
@@ -337,6 +343,7 @@ export const getAdvancedAstrologyTool = createTool({
             }
           : null,
       },
+      evidenceBundle: prepared.bundle,
       interpretationContract: [
         "State which system supplied each claim.",
         "Use actual returned chart factors and timing context only.",

@@ -10,7 +10,7 @@ type CrossModeCtaProps = {
   className?: string;
 };
 
-/** Contextual bridge between Astrology, Matrimony, and Rishi Sage modes. */
+/** Contextual bridge between Astrology, Matrimony, and Wisdom modes. */
 export function CrossModeCta({ className }: CrossModeCtaProps) {
   const { mode, setMode } = useWorkspaceMode();
 
@@ -19,7 +19,7 @@ export function CrossModeCta({ className }: CrossModeCtaProps) {
       <section className={cn("border-border/60 border-t pt-8", className)}>
         <h2 className="font-display text-xl sm:text-2xl">Ready to meet people?</h2>
         <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-relaxed">
-          Your Kundli stays with you. Switch to Matrimony for discovery, or open Rishi Sage for
+          Your Kundli stays with you. Switch to Matrimony for discovery, or open Wisdom for
           reflective conversations inspired by Vedic wisdom.
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -37,7 +37,7 @@ export function CrossModeCta({ className }: CrossModeCtaProps) {
             onClick={() => setMode("wisdom", { navigate: true })}
             className="w-full sm:w-auto"
           >
-            Open Rishi Sage
+            Open Wisdom
           </Button>
         </div>
       </section>
@@ -79,7 +79,7 @@ export function CrossModeCta({ className }: CrossModeCtaProps) {
       <h2 className="font-display text-xl sm:text-2xl">Understand your relationship patterns</h2>
       <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-relaxed">
         The same birth chart behind your matches can explain timing and emotional needs. Seek calm
-        counsel in Rishi Sage, or open Astrology for your Kundli.
+        counsel in Wisdom, or open Astrology for your Kundli.
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Button
@@ -96,7 +96,7 @@ export function CrossModeCta({ className }: CrossModeCtaProps) {
           onClick={() => setMode("wisdom", { navigate: true })}
           className="w-full sm:w-auto"
         >
-          Open Rishi Sage
+          Open Wisdom
         </Button>
       </div>
     </section>

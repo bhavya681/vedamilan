@@ -32,6 +32,16 @@ describe("real-world astrology calculation validation", () => {
     );
   });
 
+  it("rejects a nonexistent wall-clock time during a DST spring-forward gap", () => {
+    expect(() =>
+      parseBirthDateTime(
+        new Date("2024-03-10T00:00:00.000Z"),
+        "02:30",
+        "America/New_York",
+      ),
+    ).toThrow(/does not exist/i);
+  });
+
   it("rejects impossible birth dates and clock values at the API validation boundary", () => {
     expect(() =>
       birthDetailsSchema.parse({
@@ -56,6 +66,12 @@ describe("real-world astrology calculation validation", () => {
     expect(chart.lagnaLongitude).toBeCloseTo(343.9226400242, 6);
     expect(chart.lagnaSign).toBe("Pisces");
     expect(chart.lagnaDegree).toBeCloseTo(13.9226400242, 6);
+    expect(chart.calculation).toMatchObject({
+      zodiac: "sidereal",
+      ayanamsha: "LAHIRI",
+      ephemeris: "Swiss Ephemeris",
+      houseSystem: "sidereal Placidus-derived Ascendant with whole-sign planetary houses",
+    });
 
     const expected = {
       Sun: { longitude: 256.8599231906, sign: "Sagittarius", house: 10, retrograde: false },
@@ -80,5 +96,19 @@ describe("real-world astrology calculation validation", () => {
     const rahu = chart.planets.find((row) => row.planet === "Rahu")!;
     const ketu = chart.planets.find((row) => row.planet === "Ketu")!;
     expect(((ketu.longitude - rahu.longitude + 360) % 360)).toBeCloseTo(180, 6);
+  });
+
+  it("keeps synchronous ephemeris calculations isolated across ayanamsha requests", async () => {
+    const [lahiriA, raman, lahiriB] = await Promise.all([
+      Promise.resolve().then(() => horoscopeService.computeNatal({ ...REFERENCE, ayanamsha: "LAHIRI" })),
+      Promise.resolve().then(() => horoscopeService.computeNatal({ ...REFERENCE, ayanamsha: "RAMAN" })),
+      Promise.resolve().then(() => horoscopeService.computeNatal({ ...REFERENCE, ayanamsha: "LAHIRI" })),
+    ]);
+    expect(lahiriA.calculation.ayanamsha).toBe("LAHIRI");
+    expect(raman.calculation.ayanamsha).toBe("RAMAN");
+    expect(lahiriB.lagnaLongitude).toBeCloseTo(lahiriA.lagnaLongitude, 8);
+    expect(lahiriB.planets.map((p) => p.longitude)).toEqual(
+      lahiriA.planets.map((p) => p.longitude),
+    );
   });
 });

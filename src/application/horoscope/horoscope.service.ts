@@ -32,7 +32,20 @@ export function parseBirthDateTime(birthDate: Date, birthTime: string, timezone:
   const month = birthDate.getUTCMonth() + 1;
   const day = birthDate.getUTCDate();
 
-  if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) {
+  if (
+    !year ||
+    !month ||
+    !day ||
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    !Number.isInteger(second) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59
+  ) {
     throw new ValidationError("Invalid birth date/time");
   }
 
@@ -74,6 +87,28 @@ export function parseBirthDateTime(birthDate: Date, birthTime: string, timezone:
       guess += diff;
       if (Math.abs(diff) < 500) break;
     }
+
+    // A DST gap can make the iterative conversion converge to a different
+    // wall-clock time. Reject it instead of silently calculating the wrong
+    // chart. Ambiguous fall-back times are accepted using the runtime's
+    // deterministic timezone resolution.
+    const resolvedParts = formatter.formatToParts(new Date(guess));
+    const resolved = (type: Intl.DateTimeFormatPartTypes) =>
+      Number(resolvedParts.find((p) => p.type === type)?.value || "0");
+    let resolvedHour = resolved("hour");
+    if (resolvedHour === 24) resolvedHour = 0;
+    const matchesRequestedWallTime =
+      resolved("year") === year &&
+      resolved("month") === month &&
+      resolved("day") === day &&
+      resolvedHour === hour &&
+      resolved("minute") === minute &&
+      resolved("second") === second;
+    if (!matchesRequestedWallTime) {
+      throw new ValidationError(
+        `This local birth time does not exist in ${tz}, usually because of a daylight-saving transition. Choose a nearby valid time.`,
+      );
+    }
     return new Date(guess);
   } catch (error) {
     throw new ValidationError(
@@ -98,6 +133,44 @@ export type NatalComputeInput = {
   longitude: number;
   ayanamsha?: string | null;
 };
+
+export type AstrologyCalculationMetadata = {
+  zodiac: "sidereal";
+  ayanamsha: AyanamshaMode;
+  ephemeris: "Swiss Ephemeris";
+  houseSystem: "sidereal Placidus-derived Ascendant with whole-sign planetary houses";
+  engineVersion: string;
+  birthTimezone?: string | null;
+  calculatedAt?: string | null;
+  approximations: string[];
+};
+
+/**
+ * Public calculation contract shared by chart APIs, reports and AI evidence.
+ * The current engine intentionally uses a hybrid convention: Placidus is used
+ * to obtain a sidereal Lagna longitude, while stored planet houses are whole
+ * sign houses. Keeping this explicit prevents downstream features from
+ * presenting the chart as a full Placidus house chart.
+ */
+export function buildAstrologyCalculationMetadata(input: {
+  ayanamsha: string | AyanamshaMode;
+  timezone?: string | null;
+  calculatedAt?: Date | string | null;
+}): AstrologyCalculationMetadata {
+  const calculatedAt = input.calculatedAt
+    ? new Date(input.calculatedAt).toISOString()
+    : null;
+  return {
+    zodiac: "sidereal",
+    ayanamsha: resolveAyanamsha(input.ayanamsha),
+    ephemeris: "Swiss Ephemeris",
+    houseSystem: "sidereal Placidus-derived Ascendant with whole-sign planetary houses",
+    engineVersion: ENGINE_VERSION,
+    birthTimezone: input.timezone || null,
+    calculatedAt,
+    approximations: [],
+  };
+}
 
 export class HoroscopeService {
   computeNatal(input: NatalComputeInput) {
@@ -154,6 +227,10 @@ export class HoroscopeService {
       chartEast: buildEastChart(planets, lagna.signId, lagna.degreeInSign),
       dasha,
       birthUtc,
+      calculation: buildAstrologyCalculationMetadata({
+        ayanamsha,
+        timezone: input.timezone,
+      }),
     };
   }
 
@@ -221,18 +298,34 @@ export class HoroscopeService {
         ayanamsaDeg: natal.ayanamsaDeg,
         birthUtc: natal.birthUtc.toISOString(),
         engineVersion: ENGINE_VERSION,
+        calculation: buildAstrologyCalculationMetadata({
+          ayanamsha: natal.ayanamsha,
+          timezone: birth.timezone,
+          calculatedAt: chartDoc.calculatedAt,
+        }),
       },
     };
   }
 
   async getLatest(userId: string) {
     await connectMongo();
-    const horoscope = await Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean();
+    const [horoscope, birth] = await Promise.all([
+      Horoscope.findOne({ userId }).sort({ calculatedAt: -1 }).lean(),
+      BirthDetails.findOne({ userId }).lean(),
+    ]);
     if (!horoscope) return null;
     const dasha = await Dasha.findOne({ horoscopeId: String(horoscope._id) })
       .sort({ calculatedAt: -1 })
       .lean();
-    return { horoscope, dasha: dasha ? hydrateStoredDasha(dasha) : dasha };
+    return {
+      horoscope,
+      dasha: dasha ? hydrateStoredDasha(dasha) : dasha,
+      calculation: buildAstrologyCalculationMetadata({
+        ayanamsha: horoscope.ayanamsha,
+        timezone: birth?.timezone,
+        calculatedAt: horoscope.calculatedAt,
+      }),
+    };
   }
 }
 

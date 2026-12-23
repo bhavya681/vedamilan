@@ -42,7 +42,8 @@ describe("isDashboardNavActive", () => {
 
   it("keeps My Kundli selected for chart views without their own nav tab", () => {
     expect(isDashboardNavActive(routes.chartNorth, routes.kundli)).toBe(true);
-    expect(isDashboardNavActive(routes.planets, routes.kundli)).toBe(true);
+    expect(isDashboardNavActive(routes.planets, routes.kundli)).toBe(false);
+    expect(isDashboardNavActive(routes.planets, routes.planets)).toBe(true);
     expect(isDashboardNavActive(routes.nakshatra, routes.kundli)).toBe(true);
   });
 
@@ -72,9 +73,16 @@ describe("dashboard nav icons", () => {
 });
 
 describe("astrology sidebar groups", () => {
-  it("puts the astrology home first, then chart study, daily essentials, and analysis", () => {
+  it("puts the astrology home first, then intent-led workspaces", () => {
     const groups = navGroupsForMode("astrology");
-    expect(groups.slice(0, 5)).toEqual(["Main", "Chart", "Today", "Analysis", "Guidance"]);
+    expect(groups.slice(0, 6)).toEqual([
+      "Main",
+      "My Chart",
+      "Today & Timing",
+      "Advanced Analysis",
+      "Explore & Compare",
+      "Guidance & Learning",
+    ]);
     expect(groups.at(-1)).toBe("Account");
   });
 
@@ -85,35 +93,41 @@ describe("astrology sidebar groups", () => {
       items.filter((item) => (item.group ?? "Menu") === group),
     );
     expect(listed.map((item) => item.href).sort()).toEqual(items.map((item) => item.href).sort());
-    expect(listed.some((item) => item.title === "Horizon")).toBe(true);
+    expect(listed.some((item) => item.title === "Celestial Horizon")).toBe(true);
     expect(listed.some((item) => item.title === "Marriage Intelligence")).toBe(true);
-    expect(listed.some((item) => item.title === "Panchanga")).toBe(true);
+    expect(listed.some((item) => item.title === "Daily Panchanga")).toBe(true);
     expect(listed.some((item) => item.title === "Muhurta")).toBe(false);
-    expect(items.filter((item) => item.group === "Today").map((item) => item.title)).toEqual([
-      "Horoscope",
+    expect(items.filter((item) => item.group === "Today & Timing").map((item) => item.title)).toEqual([
+      "Today's Reading",
       "Predictions",
-      "Panchanga",
+      "Daily Panchanga",
       "Gochar",
       "Hora Kundali",
       "Prashna Kundali",
-      "Calendar",
-      "Horizon",
+      "Life Timeline",
+      "Vedic Calendar",
     ]);
-    expect(items.filter((item) => item.group === "Chart").map((item) => item.title)).toEqual([
+    expect(items.filter((item) => item.group === "My Chart").map((item) => item.title)).toEqual([
       "My Kundli",
-      "Charts",
-      "Dashas",
-      "Yogas",
-      "Nakshatra",
-      "Celebrities",
+      "Planets & Nakshatra",
       "Varna & Gana",
-      "Numerology",
+      "Dashas",
+      "Yogas & Doshas",
+      "Divisional Charts",
+      "Birth Details",
     ]);
   });
 
   it("keeps Panchanga selected on the former Muhurta route", () => {
     expect(isDashboardNavActive(routes.astrologyPanchanga, routes.astrologyPanchanga)).toBe(true);
     expect(isDashboardNavActive(routes.astrologyMuhurta, routes.astrologyPanchanga)).toBe(true);
+  });
+
+  it("keeps the shared calendar views mutually exclusive", () => {
+    expect(isDashboardNavActive(routes.calendar, routes.lifeTimeline)).toBe(true);
+    expect(isDashboardNavActive(routes.calendar, routes.vedicCalendar)).toBe(false);
+    expect(isDashboardNavActive(routes.calendar, routes.vedicCalendar, "view=vedic")).toBe(true);
+    expect(isDashboardNavActive(routes.calendar, routes.lifeTimeline, "view=vedic")).toBe(false);
   });
 });
 

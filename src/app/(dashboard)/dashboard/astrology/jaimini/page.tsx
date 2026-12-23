@@ -5,10 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
-  Briefcase,
   Compass,
-  Crown,
-  Heart,
   Link2,
   Scale,
   Star,
@@ -52,6 +49,7 @@ type KarakaRow = {
 
 type Profile = {
   row: KarakaRow;
+  d9: { available: boolean; sign: string | null; house: number | null; note: string };
   coreThemes: string[];
   growthThemes: string[];
   strengths: string[];
@@ -102,6 +100,7 @@ type JaiminiLab = {
       planetsInKarakamsha: string[];
       d1Sign: string | null;
       d9Sign: string | null;
+    d9LagnaSign: string | null;
       d9House: number | null;
       signLord: string | null;
       relativeToD1Lagna: number | null;
@@ -116,6 +115,7 @@ type JaiminiLab = {
     leadership: string;
     challenges: string[];
     jaiminiPerspective: string;
+    d9: { available: boolean; sign: string | null; house: number | null; note: string };
   } | null;
   darakaraka: {
     row: KarakaRow;
@@ -209,7 +209,7 @@ type JaiminiLab = {
   };
 };
 
-function KarakaSummary({
+function _KarakaSummary({
   icon: Icon,
   label,
   row,
@@ -305,6 +305,100 @@ function KarakaHeader({ row, title }: { row: KarakaRow; title: string }) {
   );
 }
 
+function KarakaDetail({ profile }: { profile: Profile }) {
+  const { row } = profile;
+  return (
+    <GlassCard className="border-gold/25 bg-gold/[0.035] space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-gold/85 text-[10px] font-semibold tracking-[0.14em] uppercase">
+            Selected interpretation
+          </p>
+          <KarakaHeader row={row} title={`${row.sanskrit} · ${row.englishRole}`} />
+        </div>
+        <Badge variant="secondary">{row.abbreviation}</Badge>
+      </div>
+      <p className="text-sm leading-relaxed">{row.shortMeaning}</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <ThemeList title="What this karaka represents" items={profile.coreThemes} />
+        <ThemeList title="How your chart colours it" items={profile.growthThemes} />
+        <ThemeList title="Potential strengths" items={profile.strengths} tone="positive" />
+        <ThemeList title="Potential challenges" items={profile.challenges} tone="caution" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="border-border/50 bg-muted/10 rounded-xl border p-3 text-xs leading-relaxed">
+          <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase">
+            Chart evidence
+          </p>
+          <p>{row.planet} in {row.sign}, house {row.house}, sign lord {row.signLord}.</p>
+          <p className="text-muted-foreground mt-1">{row.dignity ?? "Dignity not recorded"}{row.nakshatra ? ` · ${row.nakshatra}` : ""}</p>
+        </div>
+        <div className="border-border/50 bg-muted/10 rounded-xl border p-3 text-xs leading-relaxed">
+          <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase">
+            Navamsa context
+          </p>
+          <p>{profile.d9.available ? profile.d9.note : "D9 placement is not available in this chart response."}</p>
+        </div>
+      </div>
+      <p className="border-gold/20 bg-gold/[0.04] rounded-xl border p-3 text-xs leading-relaxed">
+        {profile.jaiminiNote}
+      </p>
+      <details className="border-border/50 bg-muted/10 rounded-lg border p-2 text-[11px]">
+        <summary className="cursor-pointer font-medium">Show calculation evidence</summary>
+        <ul className="text-muted-foreground mt-2 list-disc space-y-0.5 pl-4">
+          {profile.calculation.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      </details>
+    </GlassCard>
+  );
+}
+
+function KarakaRelationshipCard({
+  title,
+  edge,
+  rows,
+  profiles,
+}: {
+  title: string;
+  edge: JaiminiLab["map"][number] | undefined;
+  rows: KarakaRow[];
+  profiles: Profile[];
+}) {
+  if (!edge) return null;
+  const from = rows.find((row) => row.code === edge.fromCode);
+  const to = rows.find((row) => row.code === edge.toCode);
+  const fromD9 = profiles.find((profile) => profile.row.code === edge.fromCode)?.d9;
+  const toD9 = profiles.find((profile) => profile.row.code === edge.toCode)?.d9;
+  if (!from || !to) return null;
+  return (
+    <GlassCard className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-gold/85 text-[10px] font-semibold tracking-[0.14em] uppercase">Relationship reading</p>
+          <h2 className="font-display text-lg">{title}</h2>
+        </div>
+        <Badge variant="outline">{edge.link.kind}</Badge>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[from, to].map((row) => {
+          const d9 = row.code === from.code ? fromD9 : toD9;
+          return (
+            <div key={row.code} className="border-border/50 bg-muted/10 rounded-xl border p-3 text-xs">
+              <p className="font-medium">{row.abbreviation} · {row.planet}</p>
+              <p className="text-muted-foreground mt-1">D1: {row.sign} · H{row.house} · {row.degree.formatted}</p>
+              <p className="text-muted-foreground mt-1">D9: {d9?.sign ?? "unavailable"}{d9?.house ? ` · H${d9.house}` : ""}</p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-sm leading-relaxed">{edge.note}</p>
+      <p className="text-muted-foreground text-[11px] leading-relaxed">
+        This is a relationship between two calculated significators, not a standalone prediction. Read it with the full chart and timing systems.
+      </p>
+    </GlassCard>
+  );
+}
+
 function PredictionCard({ row }: { row: JaiminiPrediction }) {
   return (
     <GlassCard className="space-y-3">
@@ -368,6 +462,7 @@ export default function AstrologyJaiminiPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("karakas");
+  const [selectedKaraka, setSelectedKaraka] = useState("AK");
   const [openCalc, setOpenCalc] = useState<string | null>(null);
   const [openEdge, setOpenEdge] = useState<string | null>(null);
 
@@ -392,17 +487,17 @@ export default function AstrologyJaiminiPage() {
     load();
   }, [load]);
 
-  const akRow = data?.atmakaraka.profile?.row ?? null;
-  const amkRow = data?.amatyakaraka?.row ?? null;
-  const dkRow = data?.darakaraka?.row ?? null;
   const predictions = data?.predictions ?? null;
+  const selectedProfile = data?.profiles.find((profile) => profile.row.code === selectedKaraka) ?? data?.profiles[0] ?? null;
+  const akAmkEdge = data?.map.find((edge) => edge.fromCode === "AK" && edge.toCode === "AmK");
+  const akDkEdge = data?.map.find((edge) => edge.fromCode === "AK" && edge.toCode === "DK");
 
   return (
     <div className="relative min-w-0 space-y-5 sm:space-y-6">
       <PageHeader
         eyebrow="Jaimini · Chara Karakas"
-        title="Jaimini Karakas"
-        description="Chara Karakas ranked from exact sidereal longitudes. This is a Jaimini layer on the Parashari kundli — it clarifies motivation, career, and partnership without replacing Dashas or Shadbala."
+        title="Jaimini Astrology"
+        description="Understand your life's direction, career, relationships and important life themes through your Jaimini birth-chart analysis."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="secondary">
@@ -495,32 +590,8 @@ export default function AstrologyJaiminiPage() {
 
       {data && !loading ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <KarakaSummary
-              icon={Crown}
-              label="Atmakaraka"
-              row={akRow}
-              accent="text-gold"
-              onClick={() => setTab("atma")}
-            />
-            <KarakaSummary
-              icon={Briefcase}
-              label="Amatyakaraka"
-              row={amkRow}
-              accent="text-sky-500"
-              onClick={() => setTab("amatya")}
-            />
-            <KarakaSummary
-              icon={Heart}
-              label="Darakaraka"
-              row={dkRow}
-              accent="text-rose"
-              onClick={() => setTab("dara")}
-            />
-          </div>
-
           <Tabs value={tab} onValueChange={setTab}>
-            <TabsList>
+            <TabsList className="h-auto flex-wrap justify-start gap-1 p-1">
               <TabsTrigger value="karakas">Chara Karakas</TabsTrigger>
               <TabsTrigger value="atma">Atmakaraka</TabsTrigger>
               <TabsTrigger value="amatya">Career</TabsTrigger>
@@ -634,7 +705,13 @@ export default function AstrologyJaiminiPage() {
               </p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {data.karakas.rows.map((row) => (
-                  <GlassCard key={row.code} className="flex min-w-0 flex-col gap-3">
+                  <GlassCard
+                    key={row.code}
+                    className={cn(
+                      "flex min-w-0 flex-col gap-3",
+                      selectedProfile?.row.code === row.code && "border-gold/45 bg-gold/[0.035]",
+                    )}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="border-border/60 bg-muted/25 grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg">
@@ -652,7 +729,7 @@ export default function AstrologyJaiminiPage() {
                       {row.planet}
                       {row.isRetrograde ? " (R)" : ""} · {row.sign} · H{row.house}
                     </p>
-                    <div className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                    <div className="hidden text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                       <p>Degree {row.degree.formatted}</p>
                       <p>Lord {row.signLord}</p>
                       <p className="col-span-2">
@@ -664,6 +741,14 @@ export default function AstrologyJaiminiPage() {
                       ) : null}
                     </div>
                     <p className="text-xs leading-relaxed">{row.shortMeaning}</p>
+                    <Button
+                      variant={selectedProfile?.row.code === row.code ? "secondary" : "outline"}
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setSelectedKaraka(row.code)}
+                    >
+                      {selectedProfile?.row.code === row.code ? "Selected for interpretation" : "Read interpretation"}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -684,9 +769,25 @@ export default function AstrologyJaiminiPage() {
                   </GlassCard>
                 ))}
               </div>
+              {selectedProfile ? <KarakaDetail profile={selectedProfile} /> : null}
               {data.karakas.notes.length ? (
                 <p className="text-muted-foreground text-[11px]">{data.karakas.notes.join(" ")}</p>
               ) : null}
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <KarakaRelationshipCard
+                  title="Atmakaraka ↔ Amatyakaraka"
+                  edge={akAmkEdge}
+                  rows={data.karakas.rows}
+                  profiles={data.profiles}
+                />
+                <KarakaRelationshipCard
+                  title="Atmakaraka ↔ Darakaraka"
+                  edge={akDkEdge}
+                  rows={data.karakas.rows}
+                  profiles={data.profiles}
+                />
+              </div>
 
               {data.map.length ? (
                 <GlassCard className="space-y-3">
@@ -703,7 +804,7 @@ export default function AstrologyJaiminiPage() {
                     </div>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {data.map.map((edge) => {
+                    {data.map.filter((edge) => !((edge.fromCode === "AK" && edge.toCode === "AmK") || (edge.fromCode === "AK" && edge.toCode === "DK"))).map((edge) => {
                       const id = `${edge.fromCode}-${edge.toCode}`;
                       return (
                         <button
@@ -773,10 +874,12 @@ export default function AstrologyJaiminiPage() {
                     </div>
                     <p className="text-sm">
                       {data.atmakaraka.karakamsha.available
-                        ? `Karakamsha sign: ${data.atmakaraka.karakamsha.sign}`
+                        ? `Karakamsha: ${data.atmakaraka.karakamsha.sign}`
                         : "Karakamsha not fully available."}
                     </p>
                     <div className="text-muted-foreground grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                      <p>D1 Lagna: {data.lagnaSign}</p>
+                      <p>D9 Lagna: {data.atmakaraka.karakamsha.d9LagnaSign ?? "â€”"}</p>
                       <p>D1 AK sign: {data.atmakaraka.karakamsha.d1Sign ?? "—"}</p>
                       <p>D9 AK sign: {data.atmakaraka.karakamsha.d9Sign ?? "—"}</p>
                       <p>D9 house: {data.atmakaraka.karakamsha.d9House ?? "—"}</p>
@@ -785,6 +888,9 @@ export default function AstrologyJaiminiPage() {
                         D1 Lagna relation: {data.atmakaraka.karakamsha.relativeToD1Lagna ? `H${data.atmakaraka.karakamsha.relativeToD1Lagna}` : "—"}
                       </p>
                     </div>
+                    <p className="border-border/50 bg-muted/10 rounded-lg border p-2.5 text-[11px] leading-relaxed">
+                      Karakamsha is the Atmakaraka&apos;s Navamsa sign. It is not the D1 Lagna and it is not the D9 Lagna; those reference points are shown separately above.
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {data.atmakaraka.karakamsha.planetsInKarakamsha.length ? (
                         data.atmakaraka.karakamsha.planetsInKarakamsha.map((planet) => (
@@ -825,6 +931,12 @@ export default function AstrologyJaiminiPage() {
                   <p className="text-muted-foreground text-xs leading-relaxed">
                     {data.amatyakaraka.jaiminiPerspective}
                   </p>
+                  <div className="border-border/50 bg-muted/10 rounded-xl border p-3 text-xs leading-relaxed">
+                    <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase">
+                      Navamsa context
+                    </p>
+                    <p>{data.amatyakaraka.d9.available ? data.amatyakaraka.d9.note : "D9 placement is unavailable."}</p>
+                  </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {data.amatyakaraka.careerThemes.map((theme) => (
                       <div

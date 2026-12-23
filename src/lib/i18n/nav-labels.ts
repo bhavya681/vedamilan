@@ -41,6 +41,8 @@ export const NAV_HREF_KEYS: Record<string, string> = {
   [routes.horoscope]: "navigation.horoscope",
   [routes.numerology]: "navigation.numerology",
   [routes.calendar]: "navigation.calendar",
+  [routes.lifeTimeline]: "navigation.lifeTimeline",
+  [routes.vedicCalendar]: "navigation.vedicCalendar",
   [routes.aiInsights]: "navigation.aiInsights",
   [routes.askTheSages]: "navigation.askTheSages",
   [routes.wisdomJournal]: "navigation.wisdomJournal",
@@ -88,6 +90,11 @@ export const NAV_GROUP_KEYS: Record<string, string> = {
   Shared: "navigation.groupShared",
   Wisdom: "navigation.groupWisdom",
   Account: "navigation.groupAccount",
+  "My Chart": "navigation.groupChart",
+  "Today & Timing": "navigation.groupToday",
+  "Advanced Analysis": "navigation.groupAnalysis",
+  "Explore & Compare": "navigation.groupExplore",
+  "Guidance & Learning": "navigation.groupGuidance",
   Menu: "navigation.groupMenu",
   Product: "navigation.product",
   Company: "navigation.company",
@@ -100,4 +107,26 @@ export function navTitleKey(href: string, fallbackTitle?: string): string {
 
 export function navGroupKey(group: string): string {
   return NAV_GROUP_KEYS[group] || "navigation.groupMenu";
+}
+
+/** Resolve a navigation label while retaining a useful English fallback when a locale
+ * has not yet added a key for a newly consolidated group or item. */
+export function navItemLabel(href: string, fallbackTitle: string): string {
+  return NAV_HREF_KEYS[href] ? NAV_HREF_KEYS[href] : fallbackTitle;
+}
+
+export function navGroupLabel(group: string): string {
+  return NAV_GROUP_KEYS[group] ? NAV_GROUP_KEYS[group] : group;
+}
+
+type NavTranslator = (key: string) => string;
+
+export function translateNavItem(t: NavTranslator, href: string, fallbackTitle: string): string {
+  const key = NAV_HREF_KEYS[href];
+  return key ? t(key) : fallbackTitle;
+}
+
+export function translateNavGroup(t: NavTranslator, group: string): string {
+  const key = NAV_GROUP_KEYS[group];
+  return key ? t(key) : group;
 }

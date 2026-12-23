@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronsLeft, ChevronsRight, LogOut } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { useT } from "@/components/i18n/i18n-provider";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { navForMode, navGroupsForMode } from "@/config/navigation";
 import { dashboardNavIcons, isDashboardNavActive } from "@/config/dashboard-nav";
 import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
-import { navGroupKey, navTitleKey } from "@/lib/i18n/nav-labels";
+import { translateNavGroup, translateNavItem } from "@/lib/i18n/nav-labels";
 import { routes } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils/cn";
 import { authClient, useSession } from "@/lib/auth/client";
@@ -22,6 +22,9 @@ const COLLAPSE_KEY = "vedamilan.sidebar.collapsed";
 
 export function Sidebar({ className }: { className?: string }) {
   const pathname = useAppPathname();
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+  const navRef = useRef<HTMLElement>(null);
   const router = useRouter();
   const t = useT();
   const { mode } = useWorkspaceMode();
@@ -30,6 +33,16 @@ export function Sidebar({ className }: { className?: string }) {
   const [collapsed, setCollapsed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { data: session } = useSession();
+
+  useEffect(() => {
+    const container = navRef.current;
+    if (!container) return;
+    const active = container.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!active) return;
+    // The sidebar owns the scroll container. `nearest` keeps an already-visible
+    // active item in place and avoids moving the document behind the shell.
+    active.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [pathname, search, mode, collapsed]);
 
   useEffect(() => {
     try {
@@ -126,6 +139,7 @@ export function Sidebar({ className }: { className?: string }) {
       </div>
 
       <nav
+        ref={navRef}
         className={cn(
           "scrollbar-premium min-h-0 flex-1 overflow-y-auto overscroll-contain py-4",
           collapsed ? "px-2" : "px-3 xl:px-3.5",
@@ -136,7 +150,7 @@ export function Sidebar({ className }: { className?: string }) {
             <div key={group}>
               {!collapsed ? (
                 <p className="text-muted-foreground/75 mb-2 px-2.5 text-[10px] font-semibold tracking-[0.16em] uppercase">
-                  {t(navGroupKey(group))}
+                  {translateNavGroup(t, group)}
                 </p>
               ) : (
                 <div className="bg-border/60 mx-auto mb-2 h-px w-6" aria-hidden />
@@ -145,9 +159,9 @@ export function Sidebar({ className }: { className?: string }) {
                 {items
                   .filter((item) => (item.group ?? "Menu") === group)
                   .map((item) => {
-                    const active = isDashboardNavActive(pathname, item.href);
+                    const active = isDashboardNavActive(pathname, item.href, search);
                     const Icon = dashboardNavIcons[item.href];
-                    const label = t(navTitleKey(item.href, item.title));
+                    const label = translateNavItem(t, item.href, item.title);
                     return (
                       <LocaleLink
                         key={`${item.group}-${item.href}`}
@@ -157,7 +171,7 @@ export function Sidebar({ className }: { className?: string }) {
                           "group relative flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200",
                           collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2.5",
                           active
-                            ? "bg-primary/12 text-foreground dark:bg-primary/16 shadow-[inset_0_0_0_1px_rgba(196,122,26,0.18)]"
+                            ? "bg-primary/12 text-foreground dark:bg-primary/16 shadow-[inset_0_0_0_1px_rgba(196,122,26,0.18)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-gold"
                             : "text-muted-foreground hover:bg-muted/70 hover:text-foreground dark:hover:bg-muted/50",
                         )}
                         aria-current={active ? "page" : undefined}

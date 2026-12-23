@@ -44,12 +44,21 @@ async function resolveAuthNames(userIds: string[]) {
 export class ChatService {
   async listChats(userId: string) {
     await connectMongo();
-    const chats = await Chat.find({
+    const allChats = await Chat.find({
       participantIds: userId,
       status: "ACTIVE",
     })
       .sort({ lastMessageAt: -1, updatedAt: -1 })
       .lean();
+
+    const chats = (
+      await Promise.all(
+        allChats.map(async (chat) => {
+          const otherId = chat.participantIds.find((id) => id !== userId) || "";
+          return (await relationshipService.canMessage(userId, otherId)) ? chat : null;
+        }),
+      )
+    ).filter((chat): chat is (typeof allChats)[number] => Boolean(chat));
 
     const otherIds = chats
       .map((c) => c.participantIds.find((id) => id !== userId) || "")
@@ -101,10 +110,7 @@ export class ChatService {
     }
     await connectMongo();
 
-    const connected = await relationshipService.areConnected(userId, otherUserId);
-    if (!connected) {
-      throw new ForbiddenError("Messaging is available after you are Connected");
-    }
+    await relationshipService.assertCanMessage(userId, otherUserId);
 
     const key = pairKey(userId, otherUserId);
     // `status` must live in only one of $set / $setOnInsert or Mongo throws a path conflict.
@@ -130,6 +136,8 @@ export class ChatService {
     const status = (chat as { status?: string }).status;
     if (status && status !== "ACTIVE") throw new NotFoundError("Chat not found");
     if (!chat.participantIds.includes(userId)) throw new ForbiddenError("Not a chat participant");
+    const otherId = chat.participantIds.find((id) => id !== userId) || "";
+    await relationshipService.assertCanMessage(userId, otherId);
     return chat;
   }
 

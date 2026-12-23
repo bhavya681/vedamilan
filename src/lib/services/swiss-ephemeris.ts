@@ -211,15 +211,20 @@ export class SwissEphemerisService {
   setAyanamsha(mode: AyanamshaMode = "LAHIRI"): void {
     const sweph = loadSweph();
     const map = ayanamshaMap(sweph);
-    const sidMode = map[mode] ?? sweConst(sweph, "SE_SIDM_LAHIRI");
+    const sidMode = map[mode];
+    if (sidMode === undefined) {
+      throw new AppError(
+        "SWISS_EPHEMERIS_INVALID_AYANAMSHA",
+        `Unsupported ayanamsha: ${String(mode)}`,
+        400,
+      );
+    }
     sweph.set_sid_mode(sidMode, 0, 0);
     this.ayanamsha = mode;
   }
 
   getAyanamsa(jd: number, ayanamsha?: AyanamshaMode): number {
-    this.ensureInitialized();
-    if (ayanamsha) this.setAyanamsha(ayanamsha);
-    return loadSweph().get_ayanamsa_ut(jd);
+    return this.withAyanamsha(ayanamsha, (sweph) => sweph.get_ayanamsa_ut(jd));
   }
 
   julDay(date: Date, calendar: "g" | "j" = "g"): number {
@@ -239,9 +244,14 @@ export class SwissEphemerisService {
   }
 
   calculateBody(jd: number, key: CalculationBody, ayanamsha?: AyanamshaMode): PlanetPosition {
-    this.ensureInitialized();
-    if (ayanamsha) this.setAyanamsha(ayanamsha);
-    const sweph = loadSweph();
+    return this.withAyanamsha(ayanamsha, (sweph) => this.calculateBodyWithSweph(sweph, jd, key));
+  }
+
+  private calculateBodyWithSweph(
+    sweph: SwephModule,
+    jd: number,
+    key: CalculationBody,
+  ): PlanetPosition {
     const body = planetBodies(sweph)[key];
     const flags = sweConst(sweph, "SEFLG_SPEED") | sweConst(sweph, "SEFLG_SIDEREAL");
     const preferred = flags | sweConst(sweph, "SEFLG_SWIEPH");
@@ -266,23 +276,23 @@ export class SwissEphemerisService {
   }
 
   calculatePlanets(jd: number, ayanamsha?: AyanamshaMode): Record<PlanetKey, PlanetPosition> {
-    this.ensureInitialized();
-    if (ayanamsha) this.setAyanamsha(ayanamsha);
-    const result = {} as Record<PlanetKey, PlanetPosition>;
+    return this.withAyanamsha(ayanamsha, (sweph) => {
+      const result = {} as Record<PlanetKey, PlanetPosition>;
 
-    for (const key of Object.keys(planetBodies(loadSweph())) as CalculationBody[]) {
-      result[key] = this.calculateBody(jd, key);
-    }
+      for (const key of Object.keys(planetBodies(sweph)) as CalculationBody[]) {
+        result[key] = this.calculateBodyWithSweph(sweph, jd, key);
+      }
 
-    const rahuLongitude = result.rahu.longitude;
-    result.ketu = {
-      longitude: (rahuLongitude + 180) % 360,
-      latitude: -result.rahu.latitude,
-      distance: result.rahu.distance,
-      speedLongitude: result.rahu.speedLongitude,
-    };
+      const rahuLongitude = result.rahu.longitude;
+      result.ketu = {
+        longitude: (rahuLongitude + 180) % 360,
+        latitude: -result.rahu.latitude,
+        distance: result.rahu.distance,
+        speedLongitude: result.rahu.speedLongitude,
+      };
 
-    return result;
+      return result;
+    });
   }
 
   calculateHouses(
@@ -292,32 +302,31 @@ export class SwissEphemerisService {
     hsys = "P",
     ayanamsha?: AyanamshaMode,
   ): HouseSystemResult {
-    this.ensureInitialized();
-    if (ayanamsha) this.setAyanamsha(ayanamsha);
-    const sweph = loadSweph();
-    // SEFLG_SIDEREAL so Ascendant / cusps are sidereal (Lahiri), not tropical
-    const houses = sweph.houses_ex2(
-      jd,
-      sweConst(sweph, "SEFLG_SIDEREAL"),
-      latitude,
-      longitude,
-      hsys,
-    );
-    if (houses.flag !== sweConst(sweph, "OK")) {
-      throw new AppError(
-        "SWISS_EPHEMERIS_HOUSES_FAILED",
-        `Failed calculating houses: ${houses.error || "unknown error"}`,
-        500,
+    return this.withAyanamsha(ayanamsha, (sweph) => {
+      // SEFLG_SIDEREAL so Ascendant / cusps are sidereal (Lahiri), not tropical.
+      const houses = sweph.houses_ex2(
+        jd,
+        sweConst(sweph, "SEFLG_SIDEREAL"),
+        latitude,
+        longitude,
+        hsys,
       );
-    }
+      if (houses.flag !== sweConst(sweph, "OK")) {
+        throw new AppError(
+          "SWISS_EPHEMERIS_HOUSES_FAILED",
+          `Failed calculating houses: ${houses.error || "unknown error"}`,
+          500,
+        );
+      }
 
-    const houseList = houses.data.houses;
-    const points = houses.data.points;
+      const houseList = houses.data.houses;
+      const points = houses.data.points;
 
-    return {
-      cusps: Array.isArray(houseList) ? [...houseList] : Object.values(houseList),
-      ascmc: Array.isArray(points) ? [...points] : Object.values(points),
-    };
+      return {
+        cusps: Array.isArray(houseList) ? [...houseList] : Object.values(houseList),
+        ascmc: Array.isArray(points) ? [...points] : Object.values(points),
+      };
+    });
   }
 
   calculateRiseSet(
@@ -379,6 +388,31 @@ export class SwissEphemerisService {
   private ensureInitialized(): void {
     if (!this.initialized) {
       this.initialize();
+    }
+  }
+
+  /**
+   * Swiss Ephemeris keeps sidereal mode in mutable native process state. The
+   * native calls in this wrapper are synchronous, so Node cannot interleave a
+   * second request inside the critical section. Every sidereal-dependent
+   * operation therefore configures the requested mode for its complete native
+   * call and restores the previous mode before returning. High-level services
+   * pass their requested ayanamsha explicitly; legacy `setAyanamsha()` callers
+   * retain their persistent default.
+   */
+  private withAyanamsha<T>(
+    requested: AyanamshaMode | undefined,
+    operation: (sweph: SwephModule) => T,
+  ): T {
+    this.ensureInitialized();
+    const previous = this.ayanamsha;
+    const target = requested ?? previous;
+    if (target !== this.ayanamsha) this.setAyanamsha(target);
+
+    try {
+      return operation(loadSweph());
+    } finally {
+      if (this.ayanamsha !== previous) this.setAyanamsha(previous);
     }
   }
 }

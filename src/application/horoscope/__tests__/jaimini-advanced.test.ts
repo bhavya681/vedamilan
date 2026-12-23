@@ -4,7 +4,7 @@ import { computeArgalaForSign } from "@/application/horoscope/jaimini/argala";
 import { computeCharaDasha } from "@/application/horoscope/jaimini/chara-dasha";
 import { computeArudhaPada, computeArudhaPadas } from "@/application/horoscope/arudha-pada";
 import { computeCharaKarakas } from "@/application/horoscope/jaimini/chara-karaka";
-import { interpretAtmakaraka } from "@/application/horoscope/jaimini/jaimini-interpreter";
+import { interpretAtmakaraka, interpretKaraka } from "@/application/horoscope/jaimini/jaimini-interpreter";
 
 describe("advanced Jaimini layers", () => {
   it("reports primary Argala and obstruction for a target sign", () => {
@@ -127,5 +127,27 @@ describe("advanced Jaimini layers", () => {
     expect(interpretation.karakamsha.d1Sign).toBe(interpretation.profile?.row.sign);
     expect(interpretation.karakamsha.d9Sign).toBe(interpretation.karakamsha.sign);
     expect(interpretation.karakamsha.note).toMatch(/not the D9 Lagna/i);
+  });
+
+  it("keeps structured D9 context on a selected Karaka profile", () => {
+    const result = computeCharaKarakas([
+      { planet: "Sun", sign: "Aries", house: 1, longitude: 15 },
+      { planet: "Moon", sign: "Taurus", house: 2, longitude: 52 },
+      { planet: "Mars", sign: "Gemini", house: 3, longitude: 68 },
+      { planet: "Mercury", sign: "Cancer", house: 4, longitude: 118 },
+      { planet: "Jupiter", sign: "Leo", house: 5, longitude: 143 },
+      { planet: "Venus", sign: "Virgo", house: 6, longitude: 171 },
+      { planet: "Saturn", sign: "Libra", house: 7, longitude: 205 },
+    ]);
+    const row = result.rows[0]!;
+    const profile = interpretKaraka(row, {
+      d9Planets: [{ planet: row.planet, sign: "Capricorn", house: 10 }],
+    });
+    expect(profile.d9).toEqual({
+      available: true,
+      sign: "Capricorn",
+      house: 10,
+      note: `${row.planet} occupies Capricorn in D9, house 10.`,
+    });
   });
 });

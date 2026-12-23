@@ -103,6 +103,7 @@ export async function GET() {
     }));
 
     return successResponse({
+      calculation: data?.calculation ?? null,
       currentMaha,
       currentAntar,
       yogas,

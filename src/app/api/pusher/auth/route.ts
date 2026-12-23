@@ -4,6 +4,7 @@ import { ForbiddenError, UnauthorizedError, handleRouteError } from "@/lib/utils
 import { Chat } from "@/infrastructure/database/models";
 import { connectMongo } from "@/infrastructure/database/mongodb";
 import { recordSecurityEvent, clientIpFromRequest } from "@/lib/security/security-log";
+import { relationshipService } from "@/application/relationship/relationship.service";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,11 @@ export async function POST(request: Request) {
         userAgent: request.headers.get("user-agent"),
         metadata: { channel },
       });
+      throw new ForbiddenError("Not allowed for this channel");
+    }
+
+    const otherUserId = chat.participantIds.find((id) => id !== session.user.id) || "";
+    if (!(await relationshipService.canMessage(session.user.id, otherUserId))) {
       throw new ForbiddenError("Not allowed for this channel");
     }
 

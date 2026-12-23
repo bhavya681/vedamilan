@@ -52,7 +52,7 @@ export default function WisdomVoicePage() {
       <div className="space-y-4 py-10">
         <p>Guide not found.</p>
         <Button asChild variant="outline">
-          <Link href={routes.vedicWisdom}>Back to Rishi Sage</Link>
+          <Link href={routes.vedicWisdom}>Back to Wisdom</Link>
         </Button>
       </div>
     );

@@ -33,6 +33,7 @@ const PLANET_NATURE: Record<string, string> = {
 
 export type KarakaProfile = {
   row: CharaKarakaRow;
+  d9: { available: boolean; sign: string | null; house: number | null; note: string };
   coreThemes: string[];
   growthThemes: string[];
   strengths: string[];
@@ -53,6 +54,7 @@ export type KarakamshaSnapshot = {
   planetsInKarakamsha: string[];
   d1Sign: string | null;
   d9Sign: string | null;
+  d9LagnaSign: string | null;
   d9House: number | null;
   signLord: string | null;
   relativeToD1Lagna: number | null;
@@ -93,6 +95,7 @@ export type AmatyaCareer = {
   leadership: string;
   challenges: string[];
   jaiminiPerspective: string;
+  d9: { available: boolean; sign: string | null; house: number | null; note: string };
 };
 
 export type KarakaMapEdge = {
@@ -131,6 +134,12 @@ export function interpretKaraka(
   const d9 = context.d9Planets?.find((planet) => planet.planet === row.planet);
   return {
     row,
+    d9: {
+      available: Boolean(d9),
+      sign: d9?.sign ?? null,
+      house: d9?.house ?? null,
+      note: d9 ? `${row.planet} occupies ${d9.sign} in D9, house ${d9.house}.` : "D9 placement unavailable.",
+    },
     coreThemes: [
       `${row.sanskrit} is ${row.planet} in ${row.sign}, house ${row.house}.`,
       `This karaka is traditionally associated with ${row.englishRole.toLowerCase()}.`,
@@ -172,6 +181,7 @@ export function interpretAtmakaraka(
   result: CharaKarakaResult,
   planets: Array<{ planet: string; longitude?: number; sign: string }>,
   lagna: { lagnaSign: string; lagnaDegree?: number | null; lagnaLongitude?: number | null },
+  context: KarakaInterpretationContext = {},
 ): { profile: KarakaProfile | null; karakamsha: KarakamshaSnapshot } {
   const ak = result.byCode.AK;
   if (!ak) {
@@ -184,6 +194,7 @@ export function interpretAtmakaraka(
         planetsInKarakamsha: [],
         d1Sign: null,
         d9Sign: null,
+        d9LagnaSign: null,
         d9House: null,
         signLord: null,
         relativeToD1Lagna: null,
@@ -191,7 +202,7 @@ export function interpretAtmakaraka(
       },
     };
   }
-  const profile = interpretKaraka(ak);
+  const profile = interpretKaraka(ak, context);
   const withLong = planets.filter((p) => typeof p.longitude === "number") as Array<{
     planet: string;
     longitude: number;
@@ -207,6 +218,7 @@ export function interpretAtmakaraka(
         planetsInKarakamsha: [],
         d1Sign: ak.sign,
         d9Sign: longitudeToNavamsaSign(ak.longitude).sign,
+        d9LagnaSign: null,
         d9House: null,
         signLord: HOUSE_LORDS[longitudeToNavamsaSign(ak.longitude).sign as keyof typeof HOUSE_LORDS] ?? null,
         relativeToD1Lagna: relativeSignHouse(lagna.lagnaSign, ak.sign),
@@ -231,6 +243,7 @@ export function interpretAtmakaraka(
       planetsInKarakamsha: occupants,
       d1Sign: ak.sign,
       d9Sign: akD9.sign,
+      d9LagnaSign: d9.lagnaSign,
       d9House: d9.planets.find((planet) => planet.planet === ak.planet)?.house ?? null,
       signLord: HOUSE_LORDS[akD9.sign as keyof typeof HOUSE_LORDS] ?? null,
       relativeToD1Lagna: relativeSignHouse(lagna.lagnaSign, ak.sign),
@@ -245,7 +258,10 @@ function relativeSignHouse(fromSign: string, toSign: string): number | null {
   return from >= 0 && to >= 0 ? ((to - from + 12) % 12) + 1 : null;
 }
 
-export function interpretAmatyakaraka(result: CharaKarakaResult): AmatyaCareer | null {
+export function interpretAmatyakaraka(
+  result: CharaKarakaResult,
+  context: KarakaInterpretationContext = {},
+): AmatyaCareer | null {
   const amk = result.byCode.AmK;
   const ak = result.byCode.AK;
   if (!amk) return null;
@@ -282,6 +298,15 @@ export function interpretAmatyakaraka(result: CharaKarakaResult): AmatyaCareer |
         : "Vocational friction, if any, is read from house, dignity, and the AK–AmK link — not from AmK alone.",
     ],
     jaiminiPerspective: `Read Amatyakaraka alongside the existing Dashamsa (D10) and 10th-house analysis. This is an additional Jaimini layer.`,
+    d9: (() => {
+      const d9 = context.d9Planets?.find((planet) => planet.planet === amk.planet);
+      return {
+        available: Boolean(d9),
+        sign: d9?.sign ?? null,
+        house: d9?.house ?? null,
+        note: d9 ? `${amk.planet} occupies ${d9.sign} in D9, house ${d9.house}.` : "D9 placement unavailable.",
+      };
+    })(),
   };
 }
 

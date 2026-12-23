@@ -104,6 +104,20 @@ export class RelationshipService {
     );
   }
 
+  async canMessage(userA: string, userB: string) {
+    if (!userA || !userB || userA === userB) return false;
+    return !(await this.isBlockedEitherWay(userA, userB)) && (await this.areConnected(userA, userB));
+  }
+
+  async assertCanMessage(userA: string, userB: string) {
+    if (await this.isBlockedEitherWay(userA, userB)) {
+      throw new ForbiddenError("Messaging is not available with this member");
+    }
+    if (!(await this.areConnected(userA, userB))) {
+      throw new ForbiddenError("Messaging is available after you are Connected");
+    }
+  }
+
   async getState(
     viewerId: string,
     otherId: string,
@@ -662,6 +676,48 @@ export class RelationshipService {
     ];
   }
 
+  /**
+   * Returns peers that may still be surfaced to this viewer. Hidden profiles
+   * remain visible to an active connection (so an existing conversation does
+   * not disappear unexpectedly), but inactive, blocked, and hidden strangers
+   * are removed from every relationship list.
+   */
+  async filterVisiblePeerIds(viewerId: string, peerIds: string[]): Promise<Set<string>> {
+    const unique = [...new Set(peerIds.filter((id) => id && id !== viewerId))];
+    if (!unique.length) return new Set();
+
+    const blocked = new Set(await this.listBlockedPeerIds(viewerId));
+    const [profiles, connections] = await Promise.all([
+      Profile.find({ userId: { $in: unique }, status: "ACTIVE" })
+        .select({ userId: 1, visibility: 1 })
+        .lean(),
+      Connection.find({
+        connectionStatus: "ACTIVE",
+        status: "ACTIVE",
+        $or: [
+          { userAId: viewerId, userBId: { $in: unique } },
+          { userBId: viewerId, userAId: { $in: unique } },
+        ],
+      })
+        .select({ userAId: 1, userBId: 1 })
+        .lean(),
+    ]);
+
+    const connected = new Set(
+      connections.map((connection) =>
+        connection.userAId === viewerId ? connection.userBId : connection.userAId,
+      ),
+    );
+    return new Set(
+      profiles
+        .filter((profile) =>
+          !blocked.has(profile.userId) &&
+          (profile.visibility !== "HIDDEN" || connected.has(profile.userId)),
+        )
+        .map((profile) => profile.userId),
+    );
+  }
+
   private async enrichMembers(userIds: string[]) {
     const unique = [...new Set(userIds.filter(Boolean))];
     const db = getMongoDb();
@@ -713,7 +769,7 @@ export class RelationshipService {
 
   async listInterests(userId: string) {
     await connectMongo();
-    const [sent, received] = await Promise.all([
+    const [allSent, allReceived] = await Promise.all([
       Like.find({
         fromUserId: userId,
         type: INTEREST_TYPE,
@@ -729,6 +785,12 @@ export class RelationshipService {
         .sort({ createdAt: -1 })
         .lean(),
     ]);
+    const visible = await this.filterVisiblePeerIds(userId, [
+      ...allSent.map((item) => item.toUserId),
+      ...allReceived.map((item) => item.fromUserId),
+    ]);
+    const sent = allSent.filter((item) => visible.has(item.toUserId));
+    const received = allReceived.filter((item) => visible.has(item.fromUserId));
     const otherIds = [
       ...new Set([...sent.map((s) => s.toUserId), ...received.map((r) => r.fromUserId)]),
     ];
@@ -791,19 +853,29 @@ export class RelationshipService {
       ...pendingSent.map((r) => r.receiverId),
       ...connected.map((c) => (c.userAId === userId ? c.userBId : c.userAId)),
     ];
-    const people = await this.enrichMembers(requestIds);
+    const visible = await this.filterVisiblePeerIds(userId, requestIds);
+    const visibleReceived = pendingReceived.filter((r) => visible.has(r.senderId));
+    const visibleSent = pendingSent.filter((r) => visible.has(r.receiverId));
+    const visibleConnected = connected.filter((c) =>
+      visible.has(c.userAId === userId ? c.userBId : c.userAId),
+    );
+    const people = await this.enrichMembers([
+      ...visibleReceived.map((r) => r.senderId),
+      ...visibleSent.map((r) => r.receiverId),
+      ...visibleConnected.map((c) => (c.userAId === userId ? c.userBId : c.userAId)),
+    ]);
 
     return {
       interested: interests,
       requests: {
-        received: pendingReceived.map((r) => ({
+        received: visibleReceived.map((r) => ({
           id: String(r._id),
           otherUserId: r.senderId,
           message: r.message || "",
           createdAt: r.createdAt,
           ...(people.get(r.senderId) || { name: "Member" }),
         })),
-        sent: pendingSent.map((r) => ({
+        sent: visibleSent.map((r) => ({
           id: String(r._id),
           otherUserId: r.receiverId,
           message: r.message || "",
@@ -811,7 +883,7 @@ export class RelationshipService {
           ...(people.get(r.receiverId) || { name: "Member" }),
         })),
       },
-      connected: connected.map((c) => {
+      connected: visibleConnected.map((c) => {
         const otherId = c.userAId === userId ? c.userBId : c.userAId;
         return {
           id: String(c._id),

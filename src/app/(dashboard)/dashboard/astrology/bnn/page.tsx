@@ -180,6 +180,13 @@ function statusTone(status: Theme["activation"]["status"]) {
   return "border-amber-500/40 bg-amber-500/10";
 }
 
+function relationshipLabel(relationship: string): string {
+  if (relationship === "same_sign") return "Same-sign link";
+  if (relationship === "trinal") return "Trinal sign link";
+  if (relationship === "degree_sequence") return "Degree-sequence link";
+  return relationship;
+}
+
 function ThemeCard({
   theme,
   open,
@@ -410,6 +417,7 @@ export default function AstrologyBnnPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [openWhy, setOpenWhy] = useState<string | null>(null);
+  const [showAllThemes, setShowAllThemes] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -428,13 +436,16 @@ export default function AstrologyBnnPage() {
 
   const activeThemes = data?.themes.filter((t) => t.activation.status === "activated") ?? [];
   const latentThemes = data?.themes.filter((t) => t.activation.status !== "activated") ?? [];
+  const visibleThemes = showAllThemes
+    ? [...activeThemes, ...latentThemes]
+    : [...activeThemes, ...latentThemes].slice(0, 3);
 
   return (
     <div className="relative min-w-0 space-y-5 sm:space-y-6">
       <PageHeader
         eyebrow="BNN · Nadi pattern analysis"
         title="Bhrigu Nandi Nadi"
-        description="A professional Nadi reading of your D1 chart: conjunctions, depositors, exchanges, and two-step chains. Themes are shown only where a documented pattern exists — with activation read from dasha and gochar."
+        description="Discover important life themes through planetary relationships in your birth chart."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="secondary">
@@ -465,7 +476,7 @@ export default function AstrologyBnnPage() {
 
       {data ? (
         <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="hidden grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <GlassCard className="space-y-1">
               <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
                 Chart lagna
@@ -514,6 +525,33 @@ export default function AstrologyBnnPage() {
             </GlassCard>
           ) : null}
 
+          <GlassCard className="border-gold/25 bg-gold/[0.035] space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-gold/85 text-[10px] font-semibold tracking-[0.14em] uppercase">
+                  Reading summary
+                </p>
+                <h2 className="font-display mt-1 text-xl">
+                  {data.advanced.hits.length
+                    ? `${data.advanced.hits.length} complete ${data.advanced.question} combination${data.advanced.hits.length === 1 ? "" : "s"} found`
+                    : `No complete ${data.advanced.question} combination found`}
+                </h2>
+              </div>
+              <Badge variant="outline">Natal evidence first</Badge>
+            </div>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {data.advanced.hits.length
+                ? "These are complete rule matches in the stored natal chart. Read the supportive expression together with the caution and timing context below."
+                : "The selected focus has no complete documented rule match. The engine does not turn partial planets or isolated transits into a confirmed combination."}
+            </p>
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              <Badge variant="outline">{activeThemes.length} active theme{activeThemes.length === 1 ? "" : "s"}</Badge>
+              <Badge variant="outline">{latentThemes.length} background theme{latentThemes.length === 1 ? "" : "s"}</Badge>
+              <Badge variant="outline">{data.advanced.transitActivations.length} transit review signal{data.advanced.transitActivations.length === 1 ? "" : "s"}</Badge>
+              {data.dasha.currentMaha ? <Badge variant="outline">Dasha: {data.dasha.currentMaha}{data.dasha.currentAntar ? ` / ${data.dasha.currentAntar}` : ""}</Badge> : null}
+            </div>
+          </GlassCard>
+
           <GlassCard className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -522,6 +560,9 @@ export default function AstrologyBnnPage() {
                   Jupiter-reference sign groups, degree order, retrograde context and a focused
                   question filter. These are interpretive indicators and remain subordinate to
                   dasha, transit and real-life context.
+                </p>
+                <p className="text-muted-foreground mt-2 text-[11px]">
+                  D1 Lagna: {data.lagnaSign} · Jupiter reference: {data.advanced.jupiterReference.sign ?? "unavailable"} · Strongest themes: {data.strongest.length ? data.strongest.join(", ") : "none matched"}
                 </p>
               </div>
               <label className="text-muted-foreground flex items-center gap-2 text-xs">
@@ -548,7 +589,7 @@ export default function AstrologyBnnPage() {
               </label>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="hidden grid gap-3 sm:grid-cols-3">
               <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
                 <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Jupiter reference</p>
                 <p className="font-display mt-1 text-xl">{data.advanced.jupiterReference.sign ?? "Unavailable"}</p>
@@ -566,6 +607,9 @@ export default function AstrologyBnnPage() {
               </div>
             </div>
 
+            <details className="border-border/50 bg-muted/10 rounded-xl border p-3">
+              <summary className="cursor-pointer text-sm font-medium">Show technical evidence</summary>
+              <div className="mt-3 space-y-3">
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
                 <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">Degree sequence</p>
@@ -596,6 +640,8 @@ export default function AstrologyBnnPage() {
                 </div>
               ))}
             </div>
+              </div>
+            </details>
 
             {data.advanced.hits.length ? (
               <div className="grid gap-3 md:grid-cols-2">
@@ -606,8 +652,12 @@ export default function AstrologyBnnPage() {
                         <h3 className="font-medium text-sm">{hit.title}</h3>
                         <p className="text-muted-foreground mt-1 text-[11px]">{hit.planets.join(" + ")} · {hit.relationship}</p>
                       </div>
-                      <Badge variant="outline">{hit.confidence}</Badge>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge variant="outline">Complete natal rule</Badge>
+                        <Badge variant="outline">{hit.confidence}</Badge>
+                      </div>
                     </div>
+                    <p className="text-muted-foreground text-[11px]">{relationshipLabel(hit.relationship)} · {hit.planets.length} required planets present</p>
                     <p className="mt-2 text-xs leading-relaxed">{hit.supportiveExpression}</p>
                     <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">Evidence: {hit.technicalExplanation}</p>
                     <p className="text-muted-foreground mt-2 text-xs leading-relaxed">Caution: {hit.challengingExpression}</p>
@@ -635,19 +685,19 @@ export default function AstrologyBnnPage() {
             </p>
           </GlassCard>
 
-          {activeThemes.length ? (
+          {visibleThemes.length ? (
             <section className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-xl">Active now</h2>
+                  <h2 className="font-display text-xl">Your strongest Nadi themes</h2>
                   <p className="text-muted-foreground text-xs">
-                    Current Maha/Antar or transit Jupiter/Saturn contacts these patterns.
+                    Active themes are shown first; background patterns remain temperament, not a pending event.
                   </p>
                 </div>
-                <Badge variant="outline">{activeThemes.length} active</Badge>
+                <Badge variant="outline">{activeThemes.length} active · {latentThemes.length} background</Badge>
               </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {activeThemes.map((theme) => (
+                {visibleThemes.map((theme) => (
                   <ThemeCard
                     key={theme.theme}
                     theme={theme}
@@ -656,28 +706,11 @@ export default function AstrologyBnnPage() {
                   />
                 ))}
               </div>
-            </section>
-          ) : null}
-
-          {latentThemes.length ? (
-            <section className="space-y-3">
-              <div>
-                <h2 className="font-display text-xl">Background patterns</h2>
-                <p className="text-muted-foreground text-xs">
-                  Real chart patterns that are not currently activated. They remain part of your
-                  temperament, not a pending event.
-                </p>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {latentThemes.map((theme) => (
-                  <ThemeCard
-                    key={theme.theme}
-                    theme={theme}
-                    open={openWhy === theme.theme}
-                    onToggle={() => setOpenWhy(openWhy === theme.theme ? null : theme.theme)}
-                  />
-                ))}
-              </div>
+              {activeThemes.length + latentThemes.length > visibleThemes.length ? (
+                <Button variant="outline" size="sm" onClick={() => setShowAllThemes(true)}>
+                  Show all themes
+                </Button>
+              ) : null}
             </section>
           ) : null}
 

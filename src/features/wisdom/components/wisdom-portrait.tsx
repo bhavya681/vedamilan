@@ -108,7 +108,7 @@ export function WisdomPortrait({
   );
 }
 
-/** Compact tile: portrait + chat / speak actions for the Rishi Sage home. */
+/** Compact tile: portrait + chat / speak actions for the Wisdom home. */
 export function RishiSageTile({ guide, reason }: { guide: WisdomGuide; reason?: string }) {
   const accentBar: Record<WisdomGuide["accent"], string> = {
     gold: "from-gold/80 via-gold/40 to-transparent",

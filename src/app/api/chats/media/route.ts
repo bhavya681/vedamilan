@@ -3,6 +3,7 @@ import { cloudinaryService } from "@/lib/services/cloudinary";
 import { successResponse } from "@/lib/utils/api-response";
 import { handleRouteError, UnauthorizedError, ValidationError } from "@/lib/utils/error-handler";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { chatService } from "@/application/chat/chat.service";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,11 @@ export async function POST(request: Request) {
     });
 
     const form = await request.formData();
+    const chatId = String(form.get("chatId") || "").trim();
+    if (!chatId) throw new ValidationError("chatId is required");
+    // Authorize the active conversation before reading or uploading bytes.
+    // This also rejects blocked, disconnected, and non-participant callers.
+    await chatService.assertParticipant(chatId, session.user.id);
     const file = form.get("file");
     const kind = String(form.get("kind") || "image");
     if (!(file instanceof File)) throw new ValidationError("file is required");

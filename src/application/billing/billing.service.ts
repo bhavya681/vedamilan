@@ -252,6 +252,48 @@ export class BillingService {
     };
   }
 
+  /** Repair an entitlement when a retry sees a successful payment but the
+   * subscription write was interrupted. Existing active periods are preserved.
+   */
+  private async ensurePaidSubscription(
+    input: {
+      userId: string;
+      provider: "STRIPE" | "RAZORPAY";
+      orderPaymentId: string;
+      captureId?: string;
+    },
+    plan: { _id: unknown; code: string; interval: string },
+  ) {
+    const active = await Subscription.findOne({
+      userId: input.userId,
+      planCode: plan.code,
+      subscriptionStatus: { $in: ["ACTIVE", "TRIALING"] },
+    }).lean();
+    if (active) return active;
+
+    const start = new Date();
+    const end = addPeriod(plan.interval, start);
+    return Subscription.findOneAndUpdate(
+      { userId: input.userId, planCode: plan.code },
+      {
+        $set: {
+          userId: input.userId,
+          planId: String(plan._id),
+          planCode: plan.code,
+          provider: input.provider,
+          providerSubscriptionId: input.captureId || input.orderPaymentId,
+          subscriptionStatus: "ACTIVE",
+          currentPeriodStart: start,
+          currentPeriodEnd: end,
+          cancelAtPeriodEnd: false,
+          status: "ACTIVE",
+          deletedAt: null,
+        },
+      },
+      { upsert: true, new: true },
+    ).lean();
+  }
+
   async activatePaid(input: {
     userId: string;
     planCode: string;
@@ -274,12 +316,7 @@ export class BillingService {
     }).lean();
 
     if (existing?.paymentStatus === "SUCCEEDED") {
-      const sub = await Subscription.findOne({
-        userId: input.userId,
-        planCode: plan.code,
-        subscriptionStatus: { $in: ["ACTIVE", "TRIALING"] },
-      }).lean();
-      return sub;
+      return this.ensurePaidSubscription(input, plan);
     }
 
     if (existing && existing.userId !== input.userId) {
@@ -322,35 +359,10 @@ export class BillingService {
 
     // Lost the race — another worker already marked SUCCEEDED (filter matched nothing).
     if (!claimed) {
-      const sub = await Subscription.findOne({
-        userId: input.userId,
-        planCode: plan.code,
-        subscriptionStatus: { $in: ["ACTIVE", "TRIALING"] },
-      }).lean();
-      return sub;
+      return this.ensurePaidSubscription(input, plan);
     }
 
-    const start = new Date();
-    const end = addPeriod(plan.interval, start);
-    const sub = await Subscription.findOneAndUpdate(
-      { userId: input.userId, planCode: plan.code },
-      {
-        $set: {
-          userId: input.userId,
-          planId: String(plan._id),
-          planCode: plan.code,
-          provider: input.provider,
-          providerSubscriptionId: input.captureId || input.orderPaymentId,
-          subscriptionStatus: "ACTIVE",
-          currentPeriodStart: start,
-          currentPeriodEnd: end,
-          cancelAtPeriodEnd: false,
-          status: "ACTIVE",
-          deletedAt: null,
-        },
-      },
-      { upsert: true, new: true },
-    ).lean();
+    const sub = await this.ensurePaidSubscription(input, plan);
 
     await Notification.create({
       userId: input.userId,

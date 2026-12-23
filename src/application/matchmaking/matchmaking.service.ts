@@ -806,12 +806,20 @@ export class MatchmakingService {
 
   async listLikes(userId: string) {
     await connectMongo();
-    const sent = await Like.find({ fromUserId: userId, status: "ACTIVE" })
-      .sort({ createdAt: -1 })
-      .lean();
-    const received = await Like.find({ toUserId: userId, status: "ACTIVE" })
-      .sort({ createdAt: -1 })
-      .lean();
+    const [allSent, allReceived] = await Promise.all([
+      Like.find({ fromUserId: userId, status: "ACTIVE" })
+        .sort({ createdAt: -1 })
+        .lean(),
+      Like.find({ toUserId: userId, status: "ACTIVE" })
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+    const visible = await relationshipService.filterVisiblePeerIds(userId, [
+      ...allSent.map((item) => item.toUserId),
+      ...allReceived.map((item) => item.fromUserId),
+    ]);
+    const sent = allSent.filter((item) => visible.has(item.toUserId));
+    const received = allReceived.filter((item) => visible.has(item.fromUserId));
     const otherIds = [
       ...new Set([...sent.map((l) => l.toUserId), ...received.map((l) => l.fromUserId)]),
     ];
@@ -837,11 +845,16 @@ export class MatchmakingService {
   async listShortlist(userId: string) {
     await connectMongo();
     const items = await Shortlist.find({ userId, status: "ACTIVE" }).sort({ createdAt: -1 }).lean();
+    const visible = await relationshipService.filterVisiblePeerIds(
+      userId,
+      items.map((item) => item.targetUserId),
+    );
+    const visibleItems = items.filter((item) => visible.has(item.targetUserId));
     const people = await this.enrichPeople(
-      items.map((i) => i.targetUserId),
+      visibleItems.map((i) => i.targetUserId),
       userId,
     );
-    return items.map((item) => ({
+    return visibleItems.map((item) => ({
       ...item,
       ...(people.get(item.targetUserId) || { name: "Member", city: null, profession: null }),
     }));
@@ -852,11 +865,16 @@ export class MatchmakingService {
     const visitors = await Visitor.find({ profileUserId: userId, status: "ACTIVE" })
       .sort({ lastVisitedAt: -1 })
       .lean();
+    const visible = await relationshipService.filterVisiblePeerIds(
+      userId,
+      visitors.map((item) => item.visitorUserId),
+    );
+    const visibleVisitors = visitors.filter((item) => visible.has(item.visitorUserId));
     const people = await this.enrichPeople(
-      visitors.map((v) => v.visitorUserId),
+      visibleVisitors.map((v) => v.visitorUserId),
       userId,
     );
-    return visitors.map((v) => ({
+    return visibleVisitors.map((v) => ({
       ...v,
       ...(people.get(v.visitorUserId) || { name: "Member", city: null, profession: null }),
     }));

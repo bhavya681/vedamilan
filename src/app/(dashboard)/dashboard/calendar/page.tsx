@@ -34,6 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useSearchParams } from "next/navigation";
 
 import { PageHeader, EmptyState } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
@@ -1535,6 +1536,8 @@ const MemoSkyPlanner = memo(SkyPlanner);
 
 export default function CalendarPage() {
   const reduceMotion = useReducedMotion();
+  const searchParams = useSearchParams();
+  const calendarView = searchParams.get("view") === "vedic" ? "vedic" : "life";
   const [data, setData] = useState<CalendarPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1671,10 +1674,37 @@ export default function CalendarPage() {
   return (
     <div className="relative min-w-0 space-y-6 sm:space-y-8">
       <PageHeader
-        eyebrow="Life calendar"
-        title="Calendar"
+        eyebrow={calendarView === "vedic" ? "Vedic calendar" : "Life timeline"}
+        title={calendarView === "vedic" ? "Vedic Calendar" : "Life Timeline"}
         description="Your dasha chapters and the calculated sky, read together — but never confused."
       />
+
+      <div className="bg-muted/40 border-border/50 flex w-full flex-wrap gap-1 rounded-xl border p-1 sm:w-fit">
+        <Link
+          href={routes.lifeTimeline}
+          aria-current={calendarView === "life" ? "page" : undefined}
+          className={cn(
+            "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+            calendarView === "life"
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          Life timeline
+        </Link>
+        <Link
+          href={routes.vedicCalendar}
+          aria-current={calendarView === "vedic" ? "page" : undefined}
+          className={cn(
+            "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+            calendarView === "vedic"
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          Vedic calendar
+        </Link>
+      </div>
 
       {loading && !data ? <PanelSkeleton lines={8} /> : null}
 

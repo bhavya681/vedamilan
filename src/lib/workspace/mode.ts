@@ -20,8 +20,8 @@ export const WORKSPACE_MODE_META: Record<
     homePath: "/dashboard/matrimony",
   },
   wisdom: {
-    label: "Rishi Sage",
-    subtitle: "Converse with AI wisdom guides inspired by Vedic sages",
+    label: "Wisdom",
+    subtitle: "Reflect with guided Vedic wisdom",
     homePath: "/dashboard/vedic-wisdom",
   },
 };

@@ -68,10 +68,13 @@ export const dashboardNavIcons: Record<string, LucideIcon> = {
   [routes.astrologyHora]: Clock,
   [routes.astrologyPrashna]: Compass,
   [routes.calendar]: CalendarRange,
+  [routes.lifeTimeline]: CalendarRange,
+  [routes.vedicCalendar]: CalendarDays,
   [routes.gochar]: Orbit,
   [routes.astrologyGochar]: Orbit,
 
   [routes.kundli]: PieChart,
+  [routes.planets]: Table2,
   [routes.dasha]: Hourglass,
   [routes.astrologyDasha]: Hourglass,
   [routes.divisionalCharts]: LayoutGrid,
@@ -123,6 +126,7 @@ export const dashboardNavIcons: Record<string, LucideIcon> = {
 
 /** Kundli sub-routes that have their own sidebar entries — parent “My Kundli” stays inactive on these. */
 const KUNDLI_NAV_CHILDREN = [
+  routes.planets,
   routes.grahaKatha,
   routes.dasha,
   routes.divisionalCharts,
@@ -132,11 +136,18 @@ const KUNDLI_NAV_CHILDREN = [
 ] as const;
 
 function matchesPath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const cleanHref = href.split("?")[0];
+  return pathname === cleanHref || pathname.startsWith(`${cleanHref}/`);
 }
 
-export function isDashboardNavActive(pathname: string, href: string) {
-  if (pathname === href) return true;
+export function isDashboardNavActive(pathname: string, href: string, search = "") {
+  const [hrefPath, hrefQuery] = href.split("?");
+  if (pathname === hrefPath) {
+    if (!hrefQuery) return true;
+    const expected = new URLSearchParams(hrefQuery).get("view");
+    const actual = new URLSearchParams(search).get("view");
+    return actual === expected || (!actual && expected === "life");
+  }
 
   // Mode / hub homes: exact match only (already handled above).
   if (
@@ -202,6 +213,13 @@ export function isDashboardNavActive(pathname: string, href: string) {
   if (href === routes.astrologyGochar) return matchesPath(pathname, routes.astrologyGochar);
   if (href === routes.astrologyCelebrities)
     return matchesPath(pathname, routes.astrologyCelebrities);
+  if (href === routes.planets) return matchesPath(pathname, routes.planets);
+  if (href === routes.lifeTimeline || href === routes.vedicCalendar) {
+    if (!matchesPath(pathname, routes.calendar)) return false;
+    const expected = new URLSearchParams(href.split("?")[1] || "").get("view");
+    const actual = new URLSearchParams(search).get("view");
+    return actual === expected || (!actual && expected === "life");
+  }
 
   // Partner preferences vs Situational quiz share a path prefix — keep tabs exclusive.
   if (href === routes.preferences) {
