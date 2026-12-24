@@ -8,6 +8,13 @@ import { GlassCard } from "@/components/ui/premium-cards";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PanelSkeleton } from "@/components/ui/page-skeletons";
+import {
+  ganaIconName,
+  VedicIcon,
+  VedicSymbol,
+  varnaIconName,
+  YoniIcon,
+} from "@/components/ui/iconify-vedic";
 import { routes } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils/cn";
 
@@ -17,7 +24,7 @@ type NatalKoota = {
   varna: { label: string; note: string };
   gana: { label: string; note: string };
   nadi: { label: string; note: string };
-  yoni: { name: string; emoji: string; energy: string; note: string };
+  yoni: { name: string; energy: string; note: string };
   moonLord: { planet: string; note: string };
   partnerRelative: Array<{ koota: string; note: string }>;
 };
@@ -26,16 +33,19 @@ function SummaryTile({
   label,
   value,
   accent = false,
+  icon,
 }: {
   label: string;
   value: string;
   accent?: boolean;
+  icon: string;
 }) {
   return (
     <div className="bg-card min-w-0 px-3 py-3 sm:px-4">
-      <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
-        {label}
-      </p>
+      <div className="text-muted-foreground flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase">
+        <VedicSymbol icon={icon} className={cn("h-3.5 w-3.5", accent && "text-gold")} />
+        <span>{label}</span>
+      </div>
       <p
         className={cn(
           "font-display mt-1.5 text-base leading-tight break-words sm:text-lg",
@@ -54,12 +64,14 @@ function TemperamentCard({
   title,
   note,
   tone,
+  icon,
 }: {
   index: string;
   kicker: string;
   title: string;
   note: string;
   tone: "gold" | "saffron";
+  icon: string;
 }) {
   return (
     <GlassCard className="relative min-w-0 overflow-hidden">
@@ -73,14 +85,17 @@ function TemperamentCard({
         {index}
       </span>
       <div className="relative">
-        <p
+        <div
           className={cn(
-            "text-[10px] font-semibold tracking-[0.18em] uppercase",
+            "flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] uppercase",
             tone === "gold" ? "text-gold" : "text-saffron",
           )}
         >
-          {kicker}
-        </p>
+          <span className="border-current/20 bg-current/10 grid h-7 w-7 place-items-center rounded-lg border">
+            <VedicSymbol icon={icon} className="h-4 w-4" />
+          </span>
+          <span>{kicker}</span>
+        </div>
         <h3 className="font-display mt-2 text-2xl leading-tight tracking-tight break-words sm:text-3xl">
           {title}
         </h3>
@@ -100,6 +115,7 @@ function DetailCard({
   note,
   badge,
   leading,
+  icon,
   className,
 }: {
   kicker: string;
@@ -107,15 +123,17 @@ function DetailCard({
   note: string;
   badge?: string;
   leading?: ReactNode;
+  icon?: string;
   className?: string;
 }) {
   return (
     <GlassCard className={cn("relative flex min-w-0 flex-col overflow-hidden", className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
-            {kicker}
-          </p>
+          <div className="text-muted-foreground flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] uppercase">
+            {icon ? <VedicSymbol icon={icon} className="h-3.5 w-3.5 text-gold" /> : null}
+            <span>{kicker}</span>
+          </div>
           <p className="font-display mt-1 text-xl tracking-tight break-words sm:text-2xl">
             {title}
           </p>
@@ -191,9 +209,10 @@ export default function NatalProfilePage() {
             />
             <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.85fr)] lg:items-center">
               <div className="min-w-0">
-                <p className="text-gold text-[10px] font-semibold tracking-[0.18em] uppercase">
-                  Your Moon foundation
-                </p>
+                <div className="text-gold flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] uppercase">
+                  <VedicIcon name="moonFoundation" className="h-4 w-4" />
+                  <span>Your Moon foundation</span>
+                </div>
                 <h2 className="font-display mt-2 text-2xl leading-tight tracking-tight break-words sm:text-3xl">
                   Moon in {data.moonSign}
                 </h2>
@@ -201,9 +220,19 @@ export default function NatalProfilePage() {
                   Nakshatra <span className="text-foreground/80 font-medium">{data.nakshatra}</span>
                 </p>
                 <div className="bg-border/50 border-border/60 mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border">
-                  <SummaryTile label="Varna" value={data.varna.label} accent />
-                  <SummaryTile label="Gana" value={data.gana.label} accent />
-                  <SummaryTile label="Nadi" value={data.nadi.label} />
+                  <SummaryTile
+                    label="Varna"
+                    value={data.varna.label}
+                    accent
+                    icon={varnaIconName(data.varna.label)}
+                  />
+                  <SummaryTile
+                    label="Gana"
+                    value={data.gana.label}
+                    accent
+                    icon={ganaIconName(data.gana.label)}
+                  />
+                  <SummaryTile label="Nadi" value={data.nadi.label} icon="material-symbols:monitor-heart-outline-rounded" />
                 </div>
               </div>
 
@@ -217,7 +246,7 @@ export default function NatalProfilePage() {
                     role="img"
                     aria-label={data.yoni.name}
                   >
-                    {data.yoni.emoji}
+                    <YoniIcon animal={data.yoni.name} className="text-gold h-9 w-9" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-display text-2xl leading-tight break-words">
@@ -249,6 +278,7 @@ export default function NatalProfilePage() {
                 title={data.varna.label}
                 note={data.varna.note}
                 tone="gold"
+                icon={varnaIconName(data.varna.label)}
               />
               <TemperamentCard
                 index="02"
@@ -256,6 +286,7 @@ export default function NatalProfilePage() {
                 title={data.gana.label}
                 note={data.gana.note}
                 tone="saffron"
+                icon={ganaIconName(data.gana.label)}
               />
             </div>
           </section>
@@ -268,11 +299,17 @@ export default function NatalProfilePage() {
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <DetailCard kicker="Nadi" title={data.nadi.label} note={data.nadi.note} />
+              <DetailCard
+                kicker="Nadi"
+                title={data.nadi.label}
+                note={data.nadi.note}
+                icon="material-symbols:monitor-heart-outline-rounded"
+              />
               <DetailCard
                 kicker="Moon lord"
                 title={data.moonLord.planet}
                 note={data.moonLord.note}
+                icon="solar:moon-stars-linear"
               />
             </div>
           </section>

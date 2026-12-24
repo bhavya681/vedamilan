@@ -2,7 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Stars } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Clock,
+  Compass,
+  Gauge,
+  Gem,
+  GitBranch,
+  GitCompare,
+  Hourglass,
+  IdCard,
+  LayoutGrid,
+  Leaf,
+  MoonStar,
+  Orbit,
+  Scale,
+  Star,
+  Table2,
+  Telescope,
+  Waypoints,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
@@ -42,31 +62,29 @@ function greetingForHour(hour: number) {
 }
 
 const LIFE_AREAS = [
-  { title: "Predictions", href: routes.predictions, hint: "Life-area forecasts from your chart" },
-  { title: "Dashas", href: routes.astrologyDasha, hint: "Mahadasha and Antardasha timeline" },
+  { title: "Horoscope & Predictions", href: routes.horoscope, hint: "Today, week, and month guidance", icon: Telescope },
+  { title: "Dashas", href: routes.astrologyDasha, hint: "Mahadasha and Antardasha timeline", icon: Hourglass },
   {
     title: "Charts",
     href: routes.astrologyDivisionalCharts,
     hint: "Moon, Sun, D9, D10, D7, D12 & more Vargas",
+    icon: LayoutGrid,
   },
-  { title: "Yogas", href: routes.astrologyYogas, hint: "Yogas, doshas, and karmic patterns" },
-  { title: "Nakshatra", href: routes.astrologyNakshatra, hint: "Janma Nakshatra intelligence" },
+  { title: "Yogas", href: routes.astrologyYogas, hint: "Yogas, doshas, and karmic patterns", icon: Gem },
+  { title: "Nakshatra", href: routes.astrologyNakshatra, hint: "Janma Nakshatra intelligence", icon: MoonStar },
   {
     title: "Celebrities",
     href: routes.astrologyCelebrities,
     hint: "Browse famous kundalis and chart patterns",
+    icon: Star,
   },
   {
     title: "Horizon",
     href: routes.astrologyNorthHorizon,
     hint: "See what is rising, setting, and moving across the sky",
+    icon: Orbit,
   },
-  {
-    title: "Graha Katha",
-    href: routes.grahaKatha,
-    hint: "Stories, symbolism & 12-house wisdom of the Grahas",
-  },
-  { title: "Remedies", href: routes.lalKitab, hint: "Lal Kitab–inspired guidance" },
+  { title: "Remedies & Lal Kitab", href: routes.astrologyRemedies, hint: "Practical, reflective upaya guidance", icon: Leaf },
 ] as const;
 
 const ADVANCED_AREAS = [
@@ -74,47 +92,56 @@ const ADVANCED_AREAS = [
     title: "Hora Kundali",
     href: routes.astrologyHora,
     hint: "D2 Hora chart and planetary hora timing",
+    icon: Clock,
   },
   {
     title: "Prashna Kundali",
     href: routes.astrologyPrashna,
     hint: "Ask a question and get a chart for that moment",
+    icon: Compass,
   },
   {
     title: "Planet Strength",
     href: routes.astrologyPlanetStrength,
     hint: "Dignity, house, and retrograde analysis",
+    icon: Gauge,
   },
   {
     title: "Shadbala",
     href: routes.astrologyShadbala,
     hint: "Six-fold planetary strength analysis",
+    icon: Scale,
   },
   {
     title: "Ashtakavarga",
     href: routes.astrologyAshtakavarga,
     hint: "SAV and BAV bindu strength by house",
+    icon: Table2,
   },
   {
     title: "Jaimini Karakas",
     href: routes.astrologyJaimini,
     hint: "Chara Karakas, Atmakaraka, Darakaraka",
+    icon: Waypoints,
   },
   {
     title: "BNN",
     href: routes.astrologyBnn,
     hint: "Bhrigu Nandi Nadi planetary patterns",
+    icon: GitBranch,
   },
   {
     title: "Panchanga & Muhurta",
     href: routes.astrologyPanchanga,
     hint: "Daily five limbs and auspicious windows",
+    icon: CalendarDays,
   },
-  { title: "Varna & Gana", href: routes.natalProfile, hint: "Your Moon-based guna profile" },
+  { title: "Varna & Gana", href: routes.natalProfile, hint: "Your Moon-based guna profile", icon: IdCard },
   {
     title: "Chart Comparison",
     href: routes.astrologyChartComparison,
     hint: "Structural comparison with another chart",
+    icon: GitCompare,
   },
 ] as const;
 
@@ -341,7 +368,7 @@ export default function AstrologyHomePage() {
             <section className="border-border/60 grid min-w-0 gap-5 border-y py-5 sm:grid-cols-2 sm:gap-6 md:grid-cols-3 md:gap-8">
               <div className="min-w-0">
                 <p className="text-muted-foreground flex items-center gap-1.5 text-xs tracking-wide uppercase">
-                  <Stars className="h-3.5 w-3.5 shrink-0" /> Current period
+                  <Hourglass className="h-3.5 w-3.5 shrink-0" /> Current period
                 </p>
                 <p className="text-muted-foreground mt-2 text-[10px] font-semibold tracking-[0.14em] uppercase">
                   Mahadasha
@@ -483,11 +510,16 @@ export default function AstrologyHomePage() {
                     href={area.href}
                     className="group hover:bg-muted/40 flex min-w-0 items-center justify-between gap-3 py-3.5 transition-colors sm:gap-4 sm:px-1"
                   >
-                    <div className="min-w-0">
-                      <p className="font-medium">{area.title}</p>
-                      <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
-                        {area.hint}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="bg-gold/10 text-gold grid h-9 w-9 shrink-0 place-items-center rounded-xl">
+                        <area.icon className="h-4 w-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium">{area.title}</p>
+                        <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
+                          {area.hint}
+                        </p>
+                      </div>
                     </div>
                     <ArrowRight className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </Link>
@@ -509,11 +541,16 @@ export default function AstrologyHomePage() {
                     href={area.href}
                     className="group hover:bg-muted/40 flex min-w-0 items-center justify-between gap-3 py-3.5 transition-colors sm:gap-4 sm:px-1"
                   >
-                    <div className="min-w-0">
-                      <p className="font-medium">{area.title}</p>
-                      <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
-                        {area.hint}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="bg-muted text-muted-foreground grid h-9 w-9 shrink-0 place-items-center rounded-xl">
+                        <area.icon className="h-4 w-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium">{area.title}</p>
+                        <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
+                          {area.hint}
+                        </p>
+                      </div>
                     </div>
                     <ArrowRight className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </Link>

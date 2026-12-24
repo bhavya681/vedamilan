@@ -26,7 +26,7 @@ export const NAV_HREF_KEYS: Record<string, string> = {
   [routes.astrologyNakshatra]: "navigation.nakshatra",
   [routes.astrologyCelebrities]: "navigation.celebrities",
   [routes.astrologyMuhurta]: "navigation.muhurta",
-  [routes.astrologyPanchanga]: "navigation.panchanga",
+  [routes.astrologyPanchanga]: "navigation.vedicCalendar",
   [routes.astrologyHora]: "navigation.hora",
   [routes.astrologyPrashna]: "navigation.prashna",
   [routes.astrologyPlanetStrength]: "navigation.planetStrength",

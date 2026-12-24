@@ -1,4 +1,6 @@
 {
+  "vedicCalendar": "Vedic Calendar",
+  "groupExplore": "Explore",
   "home": "Accueil",
   "matches": "Matches",
   "search": "Rechercher",
@@ -9,6 +11,7 @@
   "compatibility": "Compatibilité",
   "horoscope": "Horoscope",
   "calendar": "Calendar",
+  "lifeTimeline": "Life Timeline",
   "premium": "Premium",
   "settings": "Paramètres",
   "notifications": "Notifications",

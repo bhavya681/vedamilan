@@ -171,7 +171,7 @@ export function Sidebar({ className }: { className?: string }) {
                           "group relative flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200",
                           collapsed ? "justify-center px-2 py-2.5" : "px-2.5 py-2.5",
                           active
-                            ? "bg-primary/12 text-foreground dark:bg-primary/16 shadow-[inset_0_0_0_1px_rgba(196,122,26,0.18)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-gold"
+                            ? "bg-primary/12 text-foreground dark:bg-primary/16 shadow-[inset_0_0_0_1px_rgba(196,122,26,0.18)]"
                             : "text-muted-foreground hover:bg-muted/70 hover:text-foreground dark:hover:bg-muted/50",
                         )}
                         aria-current={active ? "page" : undefined}

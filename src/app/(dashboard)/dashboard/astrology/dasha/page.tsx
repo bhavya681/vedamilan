@@ -14,8 +14,10 @@ import { cn } from "@/lib/utils/cn";
 import { isDashaCurrent } from "@/application/horoscope/dasha-engine";
 import {
   buildDashaView,
+  dashaLevelLabel,
   dashaProgress,
   dashaYearsBetween,
+  type DashaTreePeriod,
   formatDashaDay,
 } from "@/features/horoscope/dasha-view";
 
@@ -31,6 +33,44 @@ const DASHA_THEMES: Record<string, string> = {
   Ketu: "Detachment, spirituality, sudden events, and liberation",
 };
 
+const DASHA_LEVEL_STYLE: Record<
+  DashaTreePeriod["level"],
+  { accent: string; dot: string; surface: string; border: string; rail: string; badge: string }
+> = {
+  MAHA: {
+    accent: "text-gold",
+    dot: "bg-gold",
+    surface: "bg-gold/10",
+    border: "border-gold/35",
+    rail: "border-gold/40",
+    badge: "bg-gold/15 text-gold",
+  },
+  ANTAR: {
+    accent: "text-primary",
+    dot: "bg-primary",
+    surface: "bg-primary/10",
+    border: "border-primary/25",
+    rail: "border-primary/35",
+    badge: "bg-primary/10 text-primary",
+  },
+  PRATYANTAR: {
+    accent: "text-cosmic dark:text-cosmic",
+    dot: "bg-cosmic",
+    surface: "bg-cosmic/10",
+    border: "border-cosmic/25",
+    rail: "border-cosmic/30",
+    badge: "bg-cosmic/10 text-cosmic dark:text-cosmic",
+  },
+  SUKSHMA: {
+    accent: "text-emerald",
+    dot: "bg-emerald",
+    surface: "bg-emerald/10",
+    border: "border-emerald/25",
+    rail: "border-emerald/30",
+    badge: "bg-emerald/10 text-emerald",
+  },
+};
+
 export default function AstrologyDashaPage() {
   const { data, error, loading } = useHoroscope();
   const periods = useMemo(() => data?.dasha?.periods || [], [data?.dasha?.periods]);
@@ -38,9 +78,7 @@ export default function AstrologyDashaPage() {
     () => buildDashaView(periods),
     [periods],
   );
-
-  const [openLord, setOpenLord] = useState<string | null>(null);
-  const [userToggled, setUserToggled] = useState(false);
+  const [openPeriods, setOpenPeriods] = useState<Record<string, boolean>>({});
 
   const mahaProgress = currentMaha
     ? dashaProgress(currentMaha.startDate, currentMaha.endDate)
@@ -48,12 +86,15 @@ export default function AstrologyDashaPage() {
   const antarProgress = currentAntar
     ? dashaProgress(currentAntar.startDate, currentAntar.endDate)
     : 0;
+  const currentPratyantar = currentAntar?.children.find((period) =>
+    isDashaCurrent(period.startDate, period.endDate),
+  );
 
   return (
     <div className="relative space-y-8">
       <PageHeader
         title="Dasha Journey"
-        description="Vimshottari Mahadasha timeline — see what period is active and what comes next, with planetary themes."
+        description="Follow Vimshottari timing from Mahadasha to Antardasha, Pratyantardasha, and Sookshma layers."
         actions={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Button asChild>
@@ -85,11 +126,9 @@ export default function AstrologyDashaPage() {
         <>
           <section className="border-border/60 grid gap-6 border-y py-6 sm:grid-cols-2">
             <GlassCard className="space-y-3">
-              <div className="flex items-center gap-2">
-                <p className="text-muted-foreground text-[11px] font-medium tracking-[0.14em] uppercase">
-                  Current Mahadasha
-                </p>
-              </div>
+              <p className="text-muted-foreground text-[11px] font-medium tracking-[0.14em] uppercase">
+                Current Mahadasha
+              </p>
               <p className="font-display text-3xl sm:text-4xl">
                 {currentMaha?.lord || data?.dasha?.currentMaha || "—"}
               </p>
@@ -99,17 +138,11 @@ export default function AstrologyDashaPage() {
                     {formatDashaDay(currentMaha.startDate)} – {formatDashaDay(currentMaha.endDate)}
                     {dashaYearsBetween(currentMaha.startDate, currentMaha.endDate) != null ? (
                       <span>
-                        {" "}
-                        · {dashaYearsBetween(currentMaha.startDate, currentMaha.endDate)!.toFixed(1)} yrs
+                        {" "}· {dashaYearsBetween(currentMaha.startDate, currentMaha.endDate)!.toFixed(1)} yrs
                       </span>
                     ) : null}
                   </p>
-                  <div className="bg-muted h-2 overflow-hidden rounded-full">
-                    <div
-                      className="bg-gold h-full rounded-full transition-[width]"
-                      style={{ width: `${Math.round(mahaProgress * 100)}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={mahaProgress} tone="gold" />
                   <p className="text-muted-foreground text-xs">
                     {Math.round(mahaProgress * 100)}% through this Mahadasha
                   </p>
@@ -121,11 +154,9 @@ export default function AstrologyDashaPage() {
             </GlassCard>
 
             <GlassCard className="space-y-3">
-              <div className="flex items-center gap-2">
-                <p className="text-muted-foreground text-[11px] font-medium tracking-[0.14em] uppercase">
-                  Current Antardasha
-                </p>
-              </div>
+              <p className="text-muted-foreground text-[11px] font-medium tracking-[0.14em] uppercase">
+                Current Antardasha
+              </p>
               <p className="font-display text-3xl sm:text-4xl">
                 {currentAntar?.lord || data?.dasha?.currentAntar || "—"}
               </p>
@@ -134,19 +165,25 @@ export default function AstrologyDashaPage() {
                   <p className="text-muted-foreground text-sm">
                     {formatDashaDay(currentAntar.startDate)} – {formatDashaDay(currentAntar.endDate)}
                   </p>
-                  <div className="bg-muted h-2 overflow-hidden rounded-full">
-                    <div
-                      className="bg-primary h-full rounded-full transition-[width]"
-                      style={{ width: `${Math.round(antarProgress * 100)}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={antarProgress} />
                   <p className="text-muted-foreground text-xs">
                     {Math.round(antarProgress * 100)}% through this Antardasha
                   </p>
+                  {currentPratyantar ? (
+                    <div className="border-border/60 bg-muted/30 rounded-xl border px-3 py-2">
+                      <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                        Current Pratyantardasha
+                      </p>
+                      <p className="mt-1 text-sm font-medium">{currentPratyantar.lord}</p>
+                      <p className="text-muted-foreground mt-0.5 text-[11px]">
+                        {formatDashaDay(currentPratyantar.startDate)} – {formatDashaDay(currentPratyantar.endDate)}
+                      </p>
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <p className="text-muted-foreground text-sm">
-                  Expand a Mahadasha below to browse Antardasha sub-periods.
+                  Expand a Mahadasha below to browse its nested periods.
                 </p>
               )}
               <p className="text-muted-foreground text-xs leading-relaxed">
@@ -159,104 +196,159 @@ export default function AstrologyDashaPage() {
             <div>
               <h2 className="font-display text-2xl">Mahadasha timeline</h2>
               <p className="text-muted-foreground mt-1 text-sm">
-                Tap a period to see its Antardasha sequence and planetary themes.
+                Open any layer to move from Mahadasha into Antardasha, Pratyantardasha, and Sookshma.
               </p>
             </div>
 
             <div className="divide-border/60 border-border/60 divide-y rounded-2xl border">
-              {maha.map((p, idx) => {
-                const mahaKey = `${p.lord}::${p.startDate}`;
-                const active = isDashaCurrent(p.startDate, p.endDate);
-                const open = openLord === mahaKey || (!userToggled && openLord === null && active);
-                const antars = antarsByMaha.get(mahaKey) || [];
-                const yrs = dashaYearsBetween(p.startDate, p.endDate);
+              {maha.map((period, index) => {
+                const key = `${period.lord}::${period.startDate}`;
+                const node: DashaTreePeriod = {
+                  key,
+                  lord: period.lord,
+                  level: "MAHA",
+                  startDate: new Date(period.startDate),
+                  endDate: new Date(period.endDate),
+                  parentLord: null,
+                  children: antarsByMaha.get(key) || [],
+                };
                 return (
-                  <div key={`${p.lord}-${idx}`} className={cn(active && "bg-gold/5")}>
-                    <button
-                      type="button"
-                      className="hover:bg-muted/40 flex w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors sm:px-5"
-                      onClick={() => {
-                        setUserToggled(true);
-                        setOpenLord(open ? null : mahaKey);
-                      }}
-                      aria-expanded={open}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-display text-lg">{p.lord} Mahadasha</p>
-                          {active ? (
-                            <span className="bg-gold/20 text-foreground rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
-                              Now
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
-                          {formatDashaDay(p.startDate)} – {formatDashaDay(p.endDate)}
-                          {yrs != null ? ` · ${yrs.toFixed(1)} years` : ""}
-                        </p>
-                        <p className="text-muted-foreground mt-1 text-xs">
-                          {DASHA_THEMES[p.lord] || "Traditional themes apply."}
-                        </p>
-                      </div>
-                      <ChevronDown
-                        className={cn(
-                          "text-muted-foreground mt-1 h-4 w-4 shrink-0 transition-transform",
-                          open && "rotate-180",
-                        )}
-                        aria-hidden
-                      />
-                    </button>
-
-                    {open ? (
-                      <div className="border-border/50 border-t px-4 pb-4 sm:px-5">
-                        {antars.length === 0 ? (
-                          <p className="text-muted-foreground py-3 text-sm">
-                            No Antardasha rows for this period.
-                          </p>
-                        ) : (
-                          <ul className="mt-2 space-y-1">
-                            {antars.map((a, i) => {
-                              const antarActive = isDashaCurrent(a.startDate, a.endDate);
-                              return (
-                                <li
-                                  key={`${a.lord}-${i}`}
-                                  className={cn(
-                                    "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm",
-                                    antarActive ? "bg-primary/10" : "hover:bg-muted/30",
-                                  )}
-                                >
-                                  <div>
-                                    <p className="font-medium">
-                                      {a.lord}
-                                      {antarActive ? (
-                                        <span className="text-muted-foreground ml-2 text-[10px] font-semibold tracking-wide uppercase">
-                                          Active
-                                        </span>
-                                      ) : null}
-                                    </p>
-                                    <p className="text-muted-foreground text-[11px]">Antardasha</p>
-                                    <p className="text-muted-foreground mt-0.5 text-[11px]">
-                                      {DASHA_THEMES[a.lord] || "Traditional themes apply."}
-                                    </p>
-                                  </div>
-                                  <p className="text-muted-foreground shrink-0 text-right text-[11px]">
-                                    {formatDashaDay(a.startDate)}
-                                    <br />
-                                    {formatDashaDay(a.endDate)}
-                                  </p>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
+                  <DashaTreeNode
+                    key={`${period.lord}-${index}`}
+                    node={node}
+                    depth={0}
+                    openPeriods={openPeriods}
+                    onToggle={(nodeKey, open) =>
+                      setOpenPeriods((current) => ({ ...current, [nodeKey]: open }))
+                    }
+                  />
                 );
               })}
             </div>
           </section>
         </>
+      ) : null}
+    </div>
+  );
+}
+
+function ProgressBar({ value, tone = "primary" }: { value: number; tone?: "gold" | "primary" }) {
+  return (
+    <div className="bg-muted h-2 overflow-hidden rounded-full">
+      <div
+        className={cn(
+          "h-full rounded-full transition-[width] duration-500",
+          tone === "gold" ? "bg-gold" : "bg-primary",
+        )}
+        style={{ width: `${Math.round(value * 100)}%` }}
+      />
+    </div>
+  );
+}
+
+function hasCurrentDescendant(node: DashaTreePeriod): boolean {
+  return (
+    isDashaCurrent(node.startDate, node.endDate) || node.children.some(hasCurrentDescendant)
+  );
+}
+
+function compactDashaLevelLabel(level: DashaTreePeriod["level"]) {
+  if (level === "ANTAR") return "Antar";
+  if (level === "PRATYANTAR") return "Pratyantar";
+  if (level === "SUKSHMA") return "Sookshma";
+  return "Mahadasha";
+}
+
+function DashaTreeNode({
+  node,
+  depth,
+  openPeriods,
+  onToggle,
+}: {
+  node: DashaTreePeriod;
+  depth: number;
+  openPeriods: Record<string, boolean>;
+  onToggle: (key: string, open: boolean) => void;
+}) {
+  const active = isDashaCurrent(node.startDate, node.endDate);
+  const hasChildren = node.children.length > 0;
+  const defaultOpen = hasChildren && depth < 3 && hasCurrentDescendant(node);
+  const open = hasChildren && (openPeriods[node.key] ?? defaultOpen);
+  const years = dashaYearsBetween(node.startDate, node.endDate);
+  const levelStyle = DASHA_LEVEL_STYLE[node.level];
+  const nested = depth > 0;
+
+  return (
+    <div className={cn(active && levelStyle.surface, depth === 0 && "rounded-none")}>
+      <button
+        type="button"
+        disabled={!hasChildren}
+        className={cn(
+          "flex w-full items-start justify-between gap-3 text-left transition-colors",
+          depth === 0
+            ? "hover:bg-muted/40 px-4 py-3.5 sm:px-5"
+            : cn(
+                "border bg-card/45 hover:bg-muted/40 rounded-lg px-2.5 py-1.5",
+                levelStyle.border,
+              ),
+          !hasChildren && "cursor-default",
+        )}
+        onClick={() => {
+          if (hasChildren) onToggle(node.key, !open);
+        }}
+        aria-expanded={hasChildren ? open : undefined}
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("h-2 w-2 shrink-0 rounded-full", levelStyle.dot)} />
+            <p className={cn(
+              "font-medium leading-tight",
+              depth === 0 ? "font-display text-lg" : depth === 1 ? "text-xs" : "text-[11px]",
+            )}>
+              {node.lord}
+            </p>
+            <span className={cn("rounded-full px-1.5 py-0.5 text-[8px] font-semibold tracking-wide uppercase", levelStyle.badge)}>
+              {nested ? compactDashaLevelLabel(node.level) : dashaLevelLabel(node.level)}
+            </span>
+            {active ? (
+              <span className="bg-gold/20 text-foreground rounded-full px-1.5 py-0.5 text-[8px] font-semibold tracking-wide uppercase">
+                Now
+              </span>
+            ) : null}
+          </div>
+          <p className="text-muted-foreground mt-0.5 text-[10px] sm:text-[11px]">
+            {formatDashaDay(node.startDate)} – {formatDashaDay(node.endDate)}
+            {years != null ? ` · ${years.toFixed(2)} years` : ""}
+          </p>
+          <p className={cn("text-muted-foreground mt-0.5 line-clamp-1 text-[10px] leading-relaxed sm:text-[11px]", nested && "hidden")}>
+            {DASHA_THEMES[node.lord] || "Traditional themes apply."}
+          </p>
+        </div>
+        {hasChildren ? (
+          <ChevronDown
+            className={cn(
+              cn(levelStyle.accent, "mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform duration-200"),
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
+        ) : null}
+      </button>
+
+      {open ? (
+        <div className={cn("border-border/50 border-t", depth === 0 ? "px-4 pb-3 sm:px-5" : "ml-3 mr-1 pb-1.5")}>
+          <div className={cn("mt-1.5 space-y-1 border-l-2 pl-1.5", levelStyle.rail)}>
+            {node.children.map((child) => (
+              <DashaTreeNode
+                key={child.key}
+                node={child}
+                depth={depth + 1}
+                openPeriods={openPeriods}
+                onToggle={onToggle}
+              />
+            ))}
+          </div>
+        </div>
       ) : null}
     </div>
   );

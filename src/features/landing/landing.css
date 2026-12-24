@@ -4,10 +4,31 @@
 
 .landing-container {
   width: 100%;
-  max-width: none;
+  max-width: 96rem;
   margin-inline: auto;
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.landing-shell {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 28rem),
+    radial-gradient(circle at 88% 32%, color-mix(in srgb, var(--rose) 4%, transparent), transparent 30rem);
+}
+
+.landing-section {
+  isolation: isolate;
+}
+
+.landing-section + .landing-section {
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 @media (min-width: 640px) {
@@ -230,11 +251,25 @@
 }
 
 .landing-hero-surface {
-  background-image: linear-gradient(135deg, #f4f0e7 0%, #fffdf6 52%, #f4f0e7 100%);
+  background-image:
+    radial-gradient(ellipse at 72% 20%, rgba(201, 169, 110, 0.12), transparent 38%),
+    linear-gradient(135deg, #f4f0e7 0%, #fffdf6 52%, #f4f0e7 100%);
+  animation: landing-surface-shift 18s ease-in-out infinite alternate;
 }
 
 .dark .landing-hero-surface {
-  background-image: linear-gradient(135deg, #080808 0%, #141414 52%, #080808 100%);
+  background-image:
+    radial-gradient(ellipse at 72% 20%, rgba(201, 169, 110, 0.1), transparent 38%),
+    linear-gradient(135deg, #080808 0%, #141414 52%, #080808 100%);
+}
+
+@keyframes landing-surface-shift {
+  from {
+    background-position: 0% 0%, 0% 50%;
+  }
+  to {
+    background-position: 100% 20%, 100% 50%;
+  }
 }
 
 .landing-hero-wash {
@@ -396,6 +431,10 @@
   .landing-vedic-node-orbit,
   .landing-vedic-breathe,
   .landing-vedic-float {
+    animation: none;
+  }
+
+  .landing-hero-surface {
     animation: none;
   }
 }

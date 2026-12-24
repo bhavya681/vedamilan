@@ -10,6 +10,7 @@ import { hydrateStoredDasha } from "./dasha-engine";
 import { buildPlanetRows, buildNorthChart, detectYogas, type ChartPlanet } from "./chart-builder";
 import { buildNavamsaNorthChart } from "./chart-variants";
 import { SIGNS, longitudeToNakshatra, longitudeToSign } from "./vedic-constants";
+import { isCelebrityRelevantYoga } from "./yoga-filters";
 
 export type CelebrityChartPayload = ReturnType<typeof celebrityPublicSummary> & {
   birthTimeLabel: string;
@@ -87,6 +88,7 @@ function buildD9(
 
 function sortYogas(yogas: ReturnType<typeof detectYogas>) {
   return [...yogas]
+    .filter(isCelebrityRelevantYoga)
     .sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name))
     .map((y) => ({
       code: y.code,

@@ -21,9 +21,7 @@ import {
   Headphones,
   Heart,
   HeartHandshake,
-  Home,
   Hourglass,
-  IdCard,
   LayoutDashboard,
   LayoutGrid,
   Leaf,
@@ -39,6 +37,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  Shapes,
   ShieldAlert,
   SlidersHorizontal,
   Star,
@@ -58,8 +57,8 @@ import { routes } from "@/lib/constants/routes";
  */
 export const dashboardNavIcons: Record<string, LucideIcon> = {
   [routes.dashboard]: LayoutDashboard,
-  [routes.astrology]: Home,
-  [routes.matrimony]: Home,
+  [routes.astrology]: Telescope,
+  [routes.matrimony]: HeartHandshake,
   [routes.vedicWisdom]: Library,
 
   [routes.horoscope]: Sunrise,
@@ -89,7 +88,7 @@ export const dashboardNavIcons: Record<string, LucideIcon> = {
   [routes.astrologyJaimini]: Waypoints,
   [routes.astrologyBnn]: GitBranch,
   [routes.astrologyMarriageIntelligence]: ScanHeart,
-  [routes.natalProfile]: IdCard,
+  [routes.natalProfile]: Shapes,
   [routes.astrologyChartComparison]: GitCompare,
   [routes.astrologyCelebrities]: Star,
 

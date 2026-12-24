@@ -83,6 +83,9 @@ export default function AstrologyChartComparisonPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="secondary">
+              <Link href={routes.astrologyCelebrities}>Compare a celebrity</Link>
+            </Button>
+            <Button asChild variant="secondary">
               <Link href={routes.compatibility}>Compatibility</Link>
             </Button>
             <Button asChild variant="outline">
@@ -95,11 +98,11 @@ export default function AstrologyChartComparisonPage() {
       <GlassCard className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div className="flex-1 space-y-2">
-            <Label>Partner User ID</Label>
+            <Label>Other member&apos;s user ID</Label>
             <Input
               value={partnerId}
               onChange={(e) => setPartnerId(e.target.value)}
-              placeholder="Enter partner user ID"
+              placeholder="Enter another member user ID"
             />
           </div>
           <Button
@@ -110,6 +113,13 @@ export default function AstrologyChartComparisonPage() {
             {loading ? "Comparing..." : "Compare Charts"}
           </Button>
         </div>
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          Compare any other member here. To compare your chart with a public celebrity chart, use
+          <Link href={routes.astrologyCelebrities} className="text-gold ml-1 underline-offset-2 hover:underline">
+            Celebrity Charts
+          </Link>
+          , where the same side-by-side comparison is available.
+        </p>
       </GlassCard>
 
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
@@ -272,7 +282,7 @@ export default function AstrologyChartComparisonPage() {
       ) : !searched ? (
         <EmptyState
           title="Compare charts"
-          description="Enter a partner user ID to compare ascendant, Moon, Sun, planetary placements, and thematic emphasis."
+          description="Enter another member user ID to compare ascendant, Moon, Sun, planetary placements, and thematic emphasis. Celebrity comparison is available from Celebrity Charts."
           action={
             <Button onClick={handleCompare} disabled={!partnerId.trim()}>
               Compare now

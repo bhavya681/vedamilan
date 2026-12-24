@@ -1,8 +1,8 @@
 import {
   expandAntardashas,
   isDashaCurrent,
-  type DashaPeriod,
 } from "@/application/horoscope/dasha-engine";
+import { VIMSHOTTARI_LORDS, VIMSHOTTARI_YEARS } from "@/application/horoscope/vedic-constants";
 
 export type DashaPeriodInput = {
   lord: string;
@@ -17,6 +17,8 @@ export function dashaLevelLabel(level: string) {
   if (normalized === "MAHA") return "Mahadasha";
   if (normalized === "ANTAR") return "Antardasha";
   if (normalized === "PRATYANTAR") return "Pratyantardasha";
+  if (normalized === "SUKSHMA") return "Sookshma dasha";
+  if (normalized === "PRANA") return "Prana dasha";
   return level.charAt(0).toUpperCase() + level.slice(1).toLowerCase();
 }
 
@@ -46,23 +48,90 @@ export function dashaProgress(start: string | Date, end: string | Date, now = Da
   return Math.min(1, Math.max(0, (now - a) / (b - a)));
 }
 
+export type DashaTreeLevel = "MAHA" | "ANTAR" | "PRATYANTAR" | "SUKSHMA";
+
+export type DashaTreePeriod = {
+  key: string;
+  lord: string;
+  level: DashaTreeLevel;
+  startDate: Date;
+  endDate: Date;
+  parentLord: string | null;
+  children: DashaTreePeriod[];
+};
+
+const NESTED_LEVELS: DashaTreeLevel[] = ["PRATYANTAR", "SUKSHMA"];
+
+function dashaNodeKey(parentKey: string, lord: string, startDate: Date, level: DashaTreeLevel) {
+  return `${parentKey}/${level}/${lord}/${startDate.toISOString()}`;
+}
+
+function expandNestedPeriods(parent: DashaTreePeriod, level: DashaTreeLevel): DashaTreePeriod[] {
+  const startIdx = VIMSHOTTARI_LORDS.indexOf(parent.lord as (typeof VIMSHOTTARI_LORDS)[number]);
+  if (startIdx < 0) return [];
+
+  const parentStart = parent.startDate.getTime();
+  const parentEnd = parent.endDate.getTime();
+  const parentMs = parentEnd - parentStart;
+  if (!Number.isFinite(parentStart) || !Number.isFinite(parentEnd) || parentMs <= 0) return [];
+
+  const periods: DashaTreePeriod[] = [];
+  let cursor = parentStart;
+  for (let i = 0; i < 9; i += 1) {
+    const lord = VIMSHOTTARI_LORDS[(startIdx + i) % 9] ?? "Ketu";
+    const rawEnd = i === 8
+      ? parentEnd
+      : cursor + parentMs * (VIMSHOTTARI_YEARS[lord] / 120);
+    const startDate = new Date(cursor);
+    const endDate = new Date(Math.min(parentEnd, rawEnd));
+    if (endDate.getTime() > startDate.getTime()) {
+      periods.push({
+        key: dashaNodeKey(parent.key, lord, startDate, level),
+        lord,
+        level,
+        startDate,
+        endDate,
+        parentLord: parent.lord,
+        children: [],
+      });
+    }
+    cursor = rawEnd;
+  }
+  return periods;
+}
+
+function addNestedPeriods(period: DashaTreePeriod, depth: number): DashaTreePeriod {
+  const level = NESTED_LEVELS[depth];
+  if (!level) return period;
+  const children = expandNestedPeriods(period, level).map((child) =>
+    addNestedPeriods(child, depth + 1),
+  );
+  return { ...period, children };
+}
+
 export function buildDashaView(periods: DashaPeriodInput[], now = Date.now()) {
   const maha = periods
     .filter((p) => p.level === "MAHA")
     .slice()
     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
-  const antarsByMaha = new Map<string, DashaPeriod[]>();
+  const antarsByMaha = new Map<string, DashaTreePeriod[]>();
   for (const m of maha) {
     const key = `${m.lord}::${m.startDate}`;
-    antarsByMaha.set(
-      key,
-      expandAntardashas({
+    const expandedAntars = expandAntardashas({
         lord: m.lord,
         startDate: new Date(m.startDate),
         endDate: new Date(m.endDate),
-      }),
-    );
+      }).map((antar) => ({
+        key: dashaNodeKey(key, antar.lord, antar.startDate, "ANTAR"),
+        lord: antar.lord,
+        level: "ANTAR" as const,
+        startDate: antar.startDate,
+        endDate: antar.endDate,
+        parentLord: antar.parentLord,
+        children: [],
+      }));
+    antarsByMaha.set(key, expandedAntars.map((antar) => addNestedPeriods(antar, 0)));
   }
 
   const currentMaha = maha.find((p) => isDashaCurrent(p.startDate, p.endDate, now)) ?? null;

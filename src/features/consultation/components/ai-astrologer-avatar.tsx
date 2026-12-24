@@ -1,8 +1,12 @@
 "use client";
 
+import Image from "next/image";
+import { useState } from "react";
+
 import { cn } from "@/lib/utils/cn";
 import {
   astrologerAvatarTheme,
+  astrologerPortraitUrl,
   type AstrologerAvatarTheme,
 } from "@/domain/consultation/astrologer-portraits";
 import type { VirtualAstrologer } from "@/domain/consultation/virtual-astrologers";
@@ -22,6 +26,7 @@ export function AiAstrologerAvatar({
   astrologer: Pick<VirtualAstrologer, "id" | "displayName" | "monogram" | "accent" | "gender">;
   className?: string;
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const theme: AstrologerAvatarTheme = astrologerAvatarTheme(astrologer.id) || {
     hue: 40,
     hue2: 220,
@@ -31,6 +36,30 @@ export function AiAstrologerAvatar({
   const { hue, hue2, rings, glyph } = theme;
   const female = astrologer.gender === "female";
   const uid = astrologer.id.replace(/[^a-z0-9-]/gi, "");
+
+  if (!imageFailed) {
+    return (
+      <div
+        className={cn("relative overflow-hidden rounded-full", className)}
+        role="img"
+        aria-label={`Lorelei avatar for ${astrologer.displayName}`}
+      >
+        <Image
+          src={astrologerPortraitUrl(astrologer.id)}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 80px, 160px"
+          unoptimized
+          className="h-full w-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+        <span
+          className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
+          aria-hidden
+        />
+      </div>
+    );
+  }
 
   return (
     <div

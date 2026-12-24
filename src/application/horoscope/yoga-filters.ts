@@ -15,6 +15,26 @@ export function isRajaStyleYoga(yoga: ChartYoga) {
   return RAJA_PATTERN.test(`${yoga.code || ""} ${yoga.name}`);
 }
 
+const CELEBRITY_EXCLUDED_YOGAS = new Set([
+  "LAGNA_SET",
+  "GURU_BHAVA",
+  "VENUS_HARMONY",
+  "MOON_OWN",
+  "RUCHAKA_HINT",
+  "KEMADRUMA",
+  "PAPA_KARTARI",
+]);
+
+/** Keep celebrity pages focused on distinctive, chart-supported combinations. */
+export function isCelebrityRelevantYoga(yoga: ChartYoga) {
+  const code = (yoga.code || "").toUpperCase();
+  return (
+    !CELEBRITY_EXCLUDED_YOGAS.has(code) &&
+    yoga.category !== "GENERAL" &&
+    (yoga.strength ?? 0) >= 70
+  );
+}
+
 export function partitionYogas(yogas: ChartYoga[]) {
   const rajaYogas = yogas.filter(isRajaStyleYoga);
   const otherYogas = yogas.filter((y) => !isRajaStyleYoga(y));

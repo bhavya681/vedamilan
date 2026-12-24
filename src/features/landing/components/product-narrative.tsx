@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Ban,
   Calculator,
@@ -18,7 +18,7 @@ import { FadeIn } from "@/components/animations/motion";
 import { useSafeReducedMotion as useReducedMotion } from "@/hooks/use-safe-reduced-motion";
 import { LandingSection } from "@/components/layout/landing-section";
 import { Button } from "@/components/ui/button";
-import { StickyScroll } from "@/components/ui/sticky-scroll-reveal";
+import { AiGuruAvatar, AiGuruLabel } from "@/features/ai/components/ai-guru-identity";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InternationalGlobe, PlaceIndex } from "@/features/landing/components/international-globe";
 import { editorial } from "@/features/landing/lib/images";
@@ -26,6 +26,8 @@ import { routes } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils/cn";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const LANDING_READER_AVATAR =
+  "https://api.dicebear.com/9.x/lorelei/svg?seed=kundliv-explorer&backgroundColor=f4f0e7&radius=50";
 
 function KundliMini() {
   return (
@@ -72,6 +74,8 @@ function VedicStill({
 }
 
 export function AstrologyExplained() {
+  const [active, setActive] = useState(0);
+  const reduceMotion = useReducedMotion();
   const content = [
     {
       title: "The kundli",
@@ -81,7 +85,6 @@ export function AstrologyExplained() {
         <VedicStill
           src={editorial.vedic.sky.src}
           alt={editorial.vedic.sky.alt}
-          caption="North Indian chart"
         >
           <div className="text-ivory absolute inset-0 flex items-center justify-center p-10">
             <KundliMini />
@@ -92,17 +95,7 @@ export function AstrologyExplained() {
     {
       title: "Planets",
       description: "Grahas in bhavas. AI does not invent planetary positions.",
-      content: (
-        <VedicStill src={editorial.vedic.milkyWay.src} alt={editorial.vedic.milkyWay.alt}>
-          <div className="text-ivory absolute inset-x-0 bottom-0 space-y-1 p-5 text-sm">
-            {["Sun · 10th", "Moon · 4th", "Venus · 7th", "Jupiter · 9th"].map((row) => (
-              <p key={row} className="border-ivory/15 border-t py-1.5">
-                {row}
-              </p>
-            ))}
-          </div>
-        </VedicStill>
-      ),
+      content: <VedicStill src={editorial.vedic.milkyWay.src} alt={editorial.vedic.milkyWay.alt} />,
     },
     {
       title: "Nakshatra",
@@ -111,7 +104,6 @@ export function AstrologyExplained() {
         <VedicStill
           src={editorial.vedic.moon.src}
           alt={editorial.vedic.moon.alt}
-          caption="Hasta · pada 2"
         />
       ),
     },
@@ -122,7 +114,6 @@ export function AstrologyExplained() {
         <VedicStill
           src={editorial.vedic.horizon.src}
           alt={editorial.vedic.horizon.alt}
-          caption="Mahadasha"
         >
           <div className="absolute inset-x-5 top-8 space-y-2">
             <div className="h-1 w-4/5 bg-[#C9A96E]/80" />
@@ -134,41 +125,106 @@ export function AstrologyExplained() {
     },
   ];
 
+  const selected = content[active] ?? content[0];
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % content.length);
+    }, 5400);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion, content.length]);
+  if (!selected) return null;
+
   return (
     <LandingSection id="vedic" className="scroll-mt-24">
-      <div className="mb-8 grid min-w-0 items-end gap-8 md:grid-cols-2 lg:mb-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <div className="max-w-2xl">
-          <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
-            Vedic intelligence
-          </p>
-          <h2 className="font-display text-foreground mt-3 text-[1.75rem] tracking-tight sm:text-4xl lg:text-5xl">
-            Ancient wisdom. Clearly explained.
-          </h2>
-          <p className="text-muted-foreground mt-4 max-w-lg text-sm leading-relaxed sm:text-base">
-            KUNDLIV uses traditional Vedic calculations and translates complex chart information
-            into understandable insights.
-          </p>
+      <div className="relative overflow-hidden py-2 text-foreground sm:py-4 dark:text-ivory">
+        <div className="pointer-events-none absolute -top-32 -right-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--gold)_14%,transparent),transparent_70%)] blur-2xl" aria-hidden />
+        <div className="relative grid min-w-0 gap-8 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:gap-12">
+          <FadeIn className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-gold text-[11px] font-semibold tracking-[0.2em] uppercase">
+                Vedic intelligence
+              </p>
+              <span className="border-border text-muted-foreground rounded-full border px-2 py-1 text-[9px] tracking-[0.16em] uppercase dark:border-gold/30 dark:text-ivory/60">
+                Source → meaning
+              </span>
+            </div>
+            <h2 className="font-display text-foreground mt-4 max-w-xl text-[2rem] leading-[1.04] tracking-tight text-balance dark:text-ivory sm:text-4xl lg:text-5xl">
+              Ancient wisdom, brought into focus.
+            </h2>
+            <p className="text-muted-foreground mt-4 max-w-lg text-sm leading-relaxed dark:text-ivory/70 sm:text-base">
+              Your chart is calculated first. KUNDLIV then turns planets, patterns, and timing into
+              a calmer way to understand what you are exploring.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="border-border/70 bg-background/70 rounded-2xl border p-4 dark:border-gold/20 dark:bg-ivory/[0.06]">
+                <p className="text-gold text-[10px] font-semibold tracking-[0.16em] uppercase">Engine calculated</p>
+                <p className="text-muted-foreground mt-2 text-xs leading-relaxed dark:text-ivory/65">Swiss Ephemeris positions stay at the source. AI does not invent the sky.</p>
+              </div>
+              <div className="border-border/70 bg-background/70 rounded-2xl border p-4 dark:border-gold/20 dark:bg-ivory/[0.06]">
+                <p className="text-gold text-[10px] font-semibold tracking-[0.16em] uppercase">AI explained</p>
+                <p className="text-muted-foreground mt-2 text-xs leading-relaxed dark:text-ivory/65">The same calculated factors, translated into language you can sit with.</p>
+              </div>
+            </div>
+          </FadeIn>
+
+          <FadeIn delay={0.08} className="min-w-0">
+            <div className="border-border/70 bg-background/80 overflow-hidden rounded-[1.5rem] border shadow-[0_20px_70px_rgba(11,16,32,0.1)] dark:border-gold/20 dark:bg-[#121212] dark:shadow-[0_20px_70px_rgba(0,0,0,0.24)]">
+              <motion.div
+                key={selected.title}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease }}
+                className="relative aspect-[16/10] min-h-[18rem] sm:min-h-[23rem] lg:min-h-[29rem]"
+                aria-live="polite"
+              >
+                {selected.content}
+                <div className="pointer-events-none absolute top-4 right-5 left-5 z-10 flex gap-1.5 sm:right-7 sm:left-7" aria-hidden>
+                  {content.map((item, index) => (
+                    <span key={item.title} className="bg-white/20 h-0.5 flex-1 overflow-hidden rounded-full">
+                      <motion.span
+                        className="bg-[#C9A96E] block h-full origin-left rounded-full"
+                        initial={false}
+                        animate={{ scaleX: active === index ? 1 : 0 }}
+                        transition={{ duration: active === index && !reduceMotion ? 5.4 : 0.3, ease: "linear" }}
+                      />
+                    </span>
+                  ))}
+                </div>
+                <div className="pointer-events-none absolute top-10 right-5 left-5 z-10 flex items-center justify-between gap-3 text-[#F4F0E7] sm:right-7 sm:left-7">
+                  <span className="rounded-full border border-white/15 bg-black/20 px-2.5 py-1 text-[9px] tracking-[0.16em] uppercase backdrop-blur-md">Chapter 0{active + 1}</span>
+                  <span className="text-[9px] tracking-[0.16em] text-[#F4F0E7]/60 uppercase">Illustrative story</span>
+                </div>
+              </motion.div>
+              <div className="border-border grid gap-0 border-t dark:border-gold/15 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <div className="border-border border-b p-4 dark:border-gold/15 lg:border-r lg:border-b-0 sm:p-5">
+                  <p className="text-gold/80 text-[10px] font-semibold tracking-[0.16em] uppercase">Exploring now</p>
+                  <h3 className="font-display text-foreground mt-2 text-2xl tracking-tight dark:text-ivory">{selected.title}</h3>
+                  <p className="text-muted-foreground mt-2 text-sm leading-relaxed dark:text-ivory/60">{selected.description}</p>
+                </div>
+                <nav aria-label="Vedic chart layers" className="p-2 sm:p-3">
+                  {content.map((item, index) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => setActive(index)}
+                      aria-current={active === index ? "step" : undefined}
+                      className={cn(
+                        "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                        active === index ? "bg-gold/10 text-foreground dark:text-ivory" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:text-ivory/55 dark:hover:bg-ivory/[0.05] dark:hover:text-ivory",
+                      )}
+                    >
+                      <span className={cn("text-[10px] tabular-nums", active === index ? "text-gold" : "text-muted-foreground/70 dark:text-ivory/40")}>0{index + 1}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.title}</span>
+                      <span className={cn("h-1.5 w-1.5 rounded-full transition-colors", active === index ? "bg-gold" : "bg-border group-hover:bg-gold/60 dark:bg-ivory/20")} aria-hidden />
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </div>
+          </FadeIn>
         </div>
-        <dl className="border-border/60 grid gap-5 border-t pt-5 sm:grid-cols-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          <div>
-            <dt className="text-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
-              Engine calculated
-            </dt>
-            <dd className="text-muted-foreground mt-2 text-sm leading-relaxed">
-              Positions come from the chart engine. AI does not invent the sky.
-            </dd>
-          </div>
-          <div>
-            <dt className="text-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
-              AI explained
-            </dt>
-            <dd className="text-muted-foreground mt-2 text-sm leading-relaxed">
-              The same numbers, in language you can sit with.
-            </dd>
-          </div>
-        </dl>
       </div>
-      <StickyScroll content={content} />
     </LandingSection>
   );
 }
@@ -313,6 +369,18 @@ export function CoupleSpacePreview() {
             <Lock className="text-secondary h-3.5 w-3.5" aria-hidden />
             Mutual · private
           </p>
+          <div className="mt-6 grid max-w-md gap-2 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3">
+            {[
+              ["01", "Chart context"],
+              ["02", "Plain language"],
+              ["03", "Follow-up depth"],
+            ].map(([number, label]) => (
+              <div key={number} className="border-border/60 bg-background/45 rounded-xl border px-3 py-2.5">
+                <p className="text-gold text-[10px] tabular-nums">{number}</p>
+                <p className="text-foreground mt-1 text-xs font-medium">{label}</p>
+              </div>
+            ))}
+          </div>
           <Button asChild className="mt-7 w-full sm:w-auto">
             <Link href={routes.yourConnection}>See Your Connection</Link>
           </Button>
@@ -605,35 +673,63 @@ export function AiGuidance() {
     <LandingSection id="gurus" className="scroll-mt-24" tone="muted">
       <div className="grid min-w-0 items-center gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-10 xl:gap-14">
         <FadeIn>
-          <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
-            AI Vedic guidance
-          </p>
-          <h2 className="font-display mt-3 text-[1.75rem] tracking-tight text-balance sm:text-4xl lg:text-5xl">
-            Ask deeper questions.
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
+              AI Vedic guidance
+            </p>
+            <span className="border-border/70 text-muted-foreground rounded-full border px-2 py-1 text-[9px] tracking-[0.16em] uppercase">
+              Chart-grounded
+            </span>
+          </div>
+          <h2 className="font-display mt-4 max-w-xl text-[2rem] leading-[1.05] tracking-tight text-balance sm:text-4xl lg:text-5xl">
+            Ask deeper questions. Keep your chart in the room.
           </h2>
-          <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed">
-            AI explains calculated Vedic information. It does not replace professional advice.
+          <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed sm:text-base">
+            AI Guru explains calculated Vedic information in a conversation that feels clear,
+            personal, and grounded — without pretending to replace professional advice.
           </p>
+          <div className="mt-6 grid max-w-lg grid-cols-3 gap-2" aria-label="AI Guru principles">
+            {[
+              ["Chart context", "Your calculated sky"],
+              ["Plain language", "Meaning, not jargon"],
+              ["Follow-up depth", "Keep exploring"],
+            ].map(([label, detail]) => (
+              <div key={label} className="border-border/70 bg-background/60 rounded-xl border px-2.5 py-3 sm:px-3">
+                <p className="text-foreground text-[11px] font-medium leading-tight">{label}</p>
+                <p className="text-muted-foreground mt-1 text-[10px] leading-tight">{detail}</p>
+              </div>
+            ))}
+          </div>
           <Button asChild className="mt-7 w-full sm:w-auto">
-            <Link href={routes.aiInsights}>Ask a question</Link>
+            <Link href={routes.aiInsights}>Open AI Guru</Link>
           </Button>
         </FadeIn>
 
         <FadeIn delay={0.08}>
-          <div className="border-border/60 bg-background relative overflow-hidden rounded-2xl border p-5 shadow-[0_20px_50px_rgba(0,0,0,0.05)] sm:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-muted-foreground text-[10px] tracking-[0.18em] uppercase">
-                  Guidance
+          <div className="border-border/60 bg-background relative overflow-hidden rounded-[1.75rem] border p-4 shadow-[0_24px_70px_rgba(0,0,0,0.08)] sm:p-6">
+            <div className="pointer-events-none absolute -top-20 -right-14 h-56 w-56 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--gold)_18%,transparent),transparent_68%)] blur-2xl" aria-hidden />
+            <motion.div
+              className="pointer-events-none absolute top-8 right-8 h-36 w-36 rounded-full border border-gold/20"
+              animate={reduceMotion ? undefined : { rotate: 360 }}
+              transition={{ duration: 34, repeat: Infinity, ease: "linear" }}
+              aria-hidden
+            >
+              <span className="bg-gold absolute top-1/2 -left-1 h-2 w-2 -translate-y-1/2 rounded-full shadow-[0_0_14px_color-mix(in_srgb,var(--gold)_75%,transparent)]" />
+            </motion.div>
+            <div className="relative">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-muted-foreground text-[10px] tracking-[0.18em] uppercase">
+                    Guidance
+                  </p>
+                  <AiGuruLabel className="mt-0.5" />
+                </div>
+                <p className="border-border/70 text-muted-foreground hidden rounded-full border px-2.5 py-1 text-[10px] tracking-[0.14em] uppercase sm:block">
+                  Calculated chart
                 </p>
-                <p className="font-display mt-0.5 text-lg tracking-tight">AI Guru</p>
               </div>
-              <p className="border-border/70 text-muted-foreground hidden rounded-full border px-2.5 py-1 text-[10px] tracking-[0.14em] uppercase sm:block">
-                Calculated chart
-              </p>
-            </div>
 
-            <div className="mt-6 space-y-4">
+              <div className="mt-6 space-y-4">
               <motion.div
                 initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -646,15 +742,16 @@ export function AiGuidance() {
                     You
                   </p>
                   <p className="text-sm leading-relaxed">
-                    What does my 7th house suggest about partnership?
+                    What does my current dasha reveal about this season?
                   </p>
                 </div>
                 <span className="relative mt-1 h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-black/5">
                   <Image
-                    src={editorial.you.src}
+                    src={LANDING_READER_AVATAR}
                     alt=""
                     fill
                     sizes="32px"
+                    unoptimized
                     className="object-cover"
                   />
                 </span>
@@ -667,33 +764,31 @@ export function AiGuidance() {
                 transition={{ duration: 0.55, delay: 0.28, ease }}
                 className="flex gap-3"
               >
-                <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#121212] text-[#C9A96E] ring-1 ring-[#C9A96E]/30">
-                  <span className="font-display text-[11px]">G</span>
-                </span>
+                <AiGuruAvatar size="sm" className="mt-1" />
                 <div className="bg-gold/10 max-w-[min(24rem,calc(100%-2.5rem))] min-w-0 rounded-2xl rounded-tl-md px-3 py-3 ring-1 ring-[#C9A96E]/15 sm:px-4">
                   <p className="text-muted-foreground mb-1 text-[10px] tracking-[0.16em] uppercase">
                     AI Guru
                   </p>
                   <p className="text-sm leading-relaxed">
-                    Your 7th house is traditionally associated with partnership and marriage. Based
-                    on your calculated chart, I can explain the planets placed there — not invent
-                    new ones.
+                    Your dasha is a timing framework within the calculated chart. I can explain
+                    its active planetary themes - not invent new ones.
                   </p>
                 </div>
               </motion.div>
-            </div>
+              </div>
 
-            <div className="border-border/50 mt-6 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-muted-foreground truncate text-sm">Ask about the 7th house...</p>
-              <div className="flex flex-wrap gap-2">
-                {GUIDE_MODES.map((mode) => (
-                  <span
-                    key={mode}
-                    className="border-border/70 text-muted-foreground rounded-full border px-2.5 py-1 text-[10px] tracking-[0.14em] uppercase"
-                  >
-                    {mode}
-                  </span>
-                ))}
+              <div className="border-border/50 mt-6 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground truncate text-sm">Ask about your chart...</p>
+                <div className="flex flex-wrap gap-2">
+                  {GUIDE_MODES.map((mode) => (
+                    <span
+                      key={mode}
+                      className="border-border/70 text-muted-foreground rounded-full border px-2.5 py-1 text-[10px] tracking-[0.14em] uppercase"
+                    >
+                      {mode}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -752,42 +847,77 @@ export function SafetyTrust() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <LandingSection>
-      <FadeIn>
-        <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
-          Trust &amp; accuracy
-        </p>
-        <h2 className="font-display mt-3 max-w-xl text-[1.75rem] tracking-tight text-balance sm:text-4xl lg:text-5xl">
-          Clear calculations. Private by design.
-        </h2>
-      </FadeIn>
-      <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SAFETY.map((item, i) => (
-          <motion.li
-            key={item.title}
-            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.5, delay: 0.05 * i, ease }}
-            className="group border-border/60 bg-card/60 relative overflow-hidden rounded-2xl border p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-xl">
-                <item.icon className="text-secondary h-4 w-4" aria-hidden />
-              </div>
-              <span className="text-muted-foreground text-[11px] tracking-[0.16em] tabular-nums">
-                {item.n}
+    <LandingSection tone="soft">
+      <div className="border-border/60 bg-background/70 relative overflow-hidden rounded-[2rem] border p-5 shadow-[0_20px_60px_rgba(11,16,32,0.06)] dark:border-gold/15 dark:bg-[#121212]/90 dark:shadow-[0_20px_60px_rgba(0,0,0,0.22)] sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -top-24 -left-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--gold)_16%,transparent),transparent_68%)] blur-2xl" aria-hidden />
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-start lg:gap-12">
+          <FadeIn>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
+                Trust &amp; accuracy
+              </p>
+              <span className="border-border/70 text-muted-foreground rounded-full border px-2 py-1 text-[9px] tracking-[0.15em] uppercase">
+                Built for clarity
               </span>
             </div>
-            <h3 className="font-display mt-4 text-xl tracking-tight">{item.title}</h3>
-            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
-            <span
-              aria-hidden
-              className="absolute inset-x-5 bottom-0 h-px origin-left scale-x-0 bg-[#C9A96E] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-            />
-          </motion.li>
-        ))}
-      </ul>
+            <h2 className="font-display mt-4 max-w-xl text-[2rem] leading-[1.05] tracking-tight text-balance sm:text-4xl lg:text-5xl">
+              Clear calculations. Private by design.
+            </h2>
+            <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed sm:text-base">
+              The engine calculates the chart. KUNDLIV explains the result with context, limits and
+              control always visible.
+            </p>
+            <div className="border-border/60 bg-card/65 mt-6 rounded-2xl border p-4 dark:border-gold/15 dark:bg-[#1a1816] sm:p-5">
+              <div className="flex items-center gap-3">
+                <span className="bg-gold/15 text-gold flex h-10 w-10 items-center justify-center rounded-xl dark:bg-gold/10">
+                  <Calculator className="h-4 w-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-foreground text-sm font-medium">Engine first</p>
+                  <p className="text-muted-foreground mt-0.5 text-xs">AI explains. It does not invent planetary positions.</p>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center gap-2 text-[9px] tracking-[0.14em] uppercase">
+                <span className="bg-gold h-1.5 w-1.5 rounded-full" aria-hidden />
+                <span className="text-muted-foreground">Calculated</span>
+                <span className="bg-border h-px flex-1" aria-hidden />
+                <span className="text-secondary">Explained</span>
+              </div>
+            </div>
+          </FadeIn>
+
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {SAFETY.map((item, i) => (
+              <motion.li
+                key={item.title}
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.5, delay: 0.05 * i, ease }}
+                className={cn(
+                  "group border-border/60 bg-card/70 relative overflow-hidden rounded-2xl border p-4 transition-[border-color,box-shadow,transform] duration-500 hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-soft dark:border-gold/15 dark:bg-[#1a1816] sm:p-5",
+                  i === 0 && "sm:col-span-2",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="bg-muted flex h-9 w-9 items-center justify-center rounded-xl dark:bg-gold/10">
+                    <item.icon className="text-secondary h-4 w-4 dark:text-gold" aria-hidden />
+                  </div>
+                  <span className="text-muted-foreground text-[10px] tracking-[0.16em] tabular-nums">
+                    {item.n}
+                  </span>
+                </div>
+                <h3 className="font-display mt-4 text-lg tracking-tight sm:text-xl">{item.title}</h3>
+                <p className="text-muted-foreground mt-2 text-xs leading-relaxed sm:text-sm">{item.body}</p>
+                <span
+                  aria-hidden
+                  className="bg-gold absolute inset-x-5 bottom-0 h-px origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                />
+              </motion.li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </LandingSection>
   );
 }

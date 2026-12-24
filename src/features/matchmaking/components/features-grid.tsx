@@ -5,7 +5,7 @@ import {
   Clock3,
   HeartHandshake,
   MessagesSquare,
-  Stars,
+  Sparkles,
   UserRoundSearch,
 } from "lucide-react";
 
@@ -19,7 +19,7 @@ const features = [
     body: "Profiles ranked by overall kundli blend—Ashta Koota, Shukra, Manglik, and Moon harmony.",
   },
   {
-    icon: Stars,
+    icon: Sparkles,
     title: "Full Vedic kundli",
     body: "North, South, and East charts with planets, nakshatra, dasha, and dignity.",
   },

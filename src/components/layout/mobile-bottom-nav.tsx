@@ -11,7 +11,6 @@ import {
   MoreHorizontal,
   NotebookPen,
   PieChart,
-  Stars,
   Sunrise,
   UserRound,
 } from "lucide-react";
@@ -37,7 +36,7 @@ export function MobileBottomNav() {
   const primary = useMemo(() => {
     if (mode === "astrology") {
       return [
-        { href: homeHref, labelKey: "navigation.home", icon: Stars },
+        { href: homeHref, labelKey: "navigation.home", icon: Home },
         { href: routes.horoscope, labelKey: "navigation.horoscope", icon: Sunrise },
         { href: routes.kundli, labelKey: "navigation.kundli", icon: PieChart },
         { href: routes.aiInsights, labelKey: "navigation.aiInsights", icon: BrainCircuit },

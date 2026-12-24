@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 import { useT } from "@/components/i18n/i18n-provider";
 import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
+import { VedicIcon } from "@/components/ui/iconify-vedic";
 import type { WorkspaceMode } from "@/lib/workspace/mode";
 import { cn } from "@/lib/utils/cn";
 
@@ -23,31 +24,12 @@ type ModeVisual = {
 
 function AstrologyGlyph({ className, active }: { className?: string; active?: boolean }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden fill="none">
-      <circle
-        cx="16"
-        cy="16"
-        r="11"
-        stroke="currentColor"
-        strokeWidth={active ? 1.4 : 1.15}
-        opacity={active ? 1 : 0.7}
-      />
-      <circle cx="16" cy="16" r="4.2" fill="currentColor" opacity={active ? 0.95 : 0.55} />
-      <path
-        d="M16 5.5v3.2M16 23.3v3.2M5.5 16h3.2M23.3 16h3.2"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity={active ? 0.9 : 0.55}
-      />
-      <path
-        d="M9.2 9.2l2.1 2.1M20.7 20.7l2.1 2.1M20.7 9.2l-2.1 2.1M11.3 20.7l-2.1 2.1"
-        stroke="currentColor"
-        strokeWidth="1.05"
-        strokeLinecap="round"
-        opacity={active ? 0.75 : 0.4}
-      />
-    </svg>
+    <VedicIcon
+      name="astrology"
+      className={cn(className, active ? "opacity-100" : "opacity-70")}
+      width={32}
+      height={32}
+    />
   );
 }
 

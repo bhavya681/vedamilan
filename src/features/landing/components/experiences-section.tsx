@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -7,15 +8,17 @@ import { ArrowUpRight } from "lucide-react";
 import { FadeIn } from "@/components/animations/motion";
 import { useSafeReducedMotion as useReducedMotion } from "@/hooks/use-safe-reduced-motion";
 import { LandingSection } from "@/components/layout/landing-section";
+import { editorial } from "@/features/landing/lib/images";
 import { landingCta } from "@/features/landing/lib/nav";
 import { routes } from "@/lib/constants/routes";
+import { cn } from "@/lib/utils/cn";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const EXPERIENCES = [
   {
     n: "01",
-    kicker: "Vedic astrology",
+    kicker: "Astrology & birth charts",
     title: "Understand Your Vedic Blueprint.",
     description:
       "Explore your Kundli, planetary positions, Nakshatras, Dashas, Yogas and personalized Vedic insights.",
@@ -25,8 +28,8 @@ const EXPERIENCES = [
   },
   {
     n: "02",
-    kicker: "AI Guru & Rishi wisdom",
-    title: "Ancient Wisdom. Intelligent Guidance.",
+    kicker: "Wisdom & AI Guru",
+    title: "Learn deeply. Reflect clearly.",
     description:
       "Ask questions, explore Vedic knowledge and understand traditional wisdom through your AI-powered guidance experience.",
     href: landingCta.guru.href,
@@ -35,7 +38,7 @@ const EXPERIENCES = [
   },
   {
     n: "03",
-    kicker: "Matchmaking & compatibility",
+    kicker: "Matrimony & compatibility",
     title: "Discover Meaningful Compatibility.",
     description:
       "Explore Vedic compatibility, relationship alignment, Guna Milan and meaningful connections.",
@@ -45,33 +48,80 @@ const EXPERIENCES = [
   },
 ] as const;
 
+const EXPERIENCE_IMAGES = {
+  kundli: editorial.vedic.sky,
+  guru: editorial.vedic.horizon,
+  compatibility: editorial.conversation,
+} as const;
+
 type VisualKind = (typeof EXPERIENCES)[number]["visual"];
 
 export function ThreeExperiences() {
   return (
     <LandingSection id="experiences" className="scroll-mt-24" tone="muted">
       <FadeIn>
-        <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">
-          One platform
-        </p>
-        <h2 className="font-display mt-3 max-w-2xl text-[1.75rem] tracking-tight text-balance sm:text-4xl lg:text-5xl">
-          One Vedic universe. Three ways to explore it.
-        </h2>
-        <p className="text-muted-foreground mt-4 max-w-xl text-sm leading-relaxed sm:text-base">
-          KUNDLIV brings your chart, Vedic wisdom and compatibility into a single, considered
-          experience.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-secondary text-[11px] font-semibold tracking-[0.2em] uppercase">One platform</p>
+          <span className="text-muted-foreground border-border/70 rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-[0.16em] uppercase">03 connected modes</span>
+        </div>
+        <h2 className="font-display mt-4 max-w-2xl text-[2rem] leading-[1.04] tracking-tight text-balance sm:text-4xl lg:text-5xl">One Vedic universe. Three ways to explore it.</h2>
+        <p className="text-muted-foreground mt-4 max-w-xl text-sm leading-relaxed sm:text-base">Begin with your chart, ask with wisdom, or explore compatibility. Every mode shares the same Vedic context.</p>
       </FadeIn>
 
-      <div className="mt-8 grid min-w-0 gap-4 md:grid-cols-3 lg:gap-5 xl:gap-6 2xl:gap-8">
-        {EXPERIENCES.map((item, i) => (
-          <ExperienceCard key={item.n} item={item} index={i} />
+      <div className="relative mt-9 grid items-end gap-3 sm:grid-cols-3 sm:gap-4 lg:mt-12 lg:gap-5">
+        <span className="bg-gold/50 pointer-events-none absolute top-1/2 right-[16%] left-[16%] hidden h-px sm:block" aria-hidden />
+        {EXPERIENCES.map((item, index) => (
+          <ModePortal key={item.n} item={item} index={index} />
         ))}
       </div>
     </LandingSection>
   );
 }
 
+function ModePortal({ item, index }: { item: (typeof EXPERIENCES)[number]; index: number }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.article
+      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.6, delay: index * 0.08, ease }}
+      whileHover={reduceMotion ? undefined : { y: index === 1 ? -12 : -6 }}
+      className={cn("relative", index === 1 ? "sm:-translate-y-7" : "")}
+    >
+      <Link href={item.href} className="group relative block overflow-hidden rounded-[1.75rem] bg-[#080808] shadow-[0_20px_55px_rgba(11,16,32,0.16)] ring-1 ring-black/5">
+        <div className={cn("relative", index === 1 ? "h-[23rem] sm:h-[29rem]" : "h-[20rem] sm:h-[25rem]")}>
+          <Image
+            src={EXPERIENCE_IMAGES[item.visual].src}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 100vw, 33vw"
+            className="object-cover object-center opacity-75 transition-transform duration-[1200ms] group-hover:scale-110"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,22,0.12)_0%,rgba(7,11,22,0.36)_42%,rgba(7,11,22,0.94)_100%)]" />
+          <div className="absolute inset-0 opacity-60 transition-opacity duration-700 group-hover:opacity-100" style={{ background: index === 0 ? "radial-gradient(circle at 70% 20%, rgba(201,169,110,0.32), transparent 42%)" : index === 1 ? "radial-gradient(circle at 30% 25%, rgba(183,110,121,0.3), transparent 45%)" : "radial-gradient(circle at 70% 20%, rgba(107,142,139,0.32), transparent 45%)" }} />
+          <div className="absolute top-5 right-5 left-5 flex items-center justify-between text-[#F4F0E7]">
+            <span className="text-[10px] tracking-[0.2em] text-[#F4F0E7]/60 tabular-nums">{item.n}</span>
+            <span className="h-2 w-2 rounded-full bg-[#C9A96E] shadow-[0_0_12px_rgba(201,169,110,0.8)]" aria-hidden />
+          </div>
+          <div className="absolute right-5 bottom-5 left-5 text-[#F4F0E7] sm:right-6 sm:bottom-6 sm:left-6">
+            <p className="text-[#C9A96E] text-[10px] font-semibold tracking-[0.17em] uppercase">{item.kicker}</p>
+            <h3 className="font-display mt-2 text-2xl leading-tight tracking-tight sm:text-3xl">{item.title}</h3>
+            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#F4F0E7]/72">{item.description}</p>
+            <span className="mt-5 inline-flex items-center gap-2 text-[10px] font-medium tracking-[0.16em] uppercase">
+              Enter mode
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" aria-hidden />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </motion.article>
+  );
+}
+
+// Retained for the compact card variant used by earlier landing experiments.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ExperienceCard({ item, index }: { item: (typeof EXPERIENCES)[number]; index: number }) {
   const reduceMotion = useReducedMotion();
 
@@ -88,7 +138,7 @@ function ExperienceCard({ item, index }: { item: (typeof EXPERIENCES)[number]; i
     >
       <Link
         href={item.href}
-        className="group border-border/60 bg-card/60 flex h-full flex-col overflow-hidden rounded-2xl border transition-colors duration-500 hover:border-[#C9A96E]/50"
+        className="group border-border/60 bg-card/70 shadow-soft flex h-full flex-col overflow-hidden rounded-[1.35rem] border transition-[border-color,box-shadow,transform] duration-500 hover:-translate-y-1 hover:border-[#C9A96E]/50 hover:shadow-[0_20px_50px_rgba(11,16,32,0.1)]"
       >
         <ExperienceVisual kind={item.visual} />
         <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -117,20 +167,38 @@ function ExperienceCard({ item, index }: { item: (typeof EXPERIENCES)[number]; i
   );
 }
 
-function ExperienceVisual({ kind }: { kind: VisualKind }) {
+function ExperienceVisual({ kind, large = false }: { kind: VisualKind; large?: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const image = EXPERIENCE_IMAGES[kind];
+
   return (
-    <div className="relative h-28 overflow-hidden bg-[#080808] sm:h-32">
+    <div className={cn("relative overflow-hidden bg-[#080808]", large ? "h-56 sm:h-72 lg:h-[25rem]" : "h-36 sm:h-40")}>
+      <Image
+        src={image.src}
+        alt=""
+        fill
+        sizes={large ? "(max-width: 1024px) 100vw, 60vw" : "(max-width: 1024px) 100vw, 30vw"}
+        className="object-cover opacity-55 transition-transform duration-[1200ms] group-hover:scale-105"
+      />
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_18%,rgba(201,169,110,0.18),transparent_62%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,rgba(7,11,22,0.92)_0%,rgba(7,11,22,0.3)_56%,rgba(7,11,22,0.68)_100%)]"
         aria-hidden
       />
-      <div className="absolute inset-0 flex items-center justify-center text-[#F4F0E7]">
+      <motion.div
+        className="absolute inset-0 flex items-center justify-center text-[#F4F0E7]"
+        animate={
+          reduceMotion
+            ? undefined
+            : { y: [0, -3, 0], scale: [1, 1.025, 1], opacity: [0.88, 1, 0.88] }
+        }
+        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+      >
         {kind === "kundli" ? <KundliMotif /> : null}
         {kind === "guru" ? <GuruMotif /> : null}
         {kind === "compatibility" ? <CompatibilityMotif /> : null}
-      </div>
-      <span className="absolute right-5 bottom-3 text-[9px] tracking-[0.2em] text-[#F4F0E7]/40 uppercase">
-        Illustrative
+      </motion.div>
+      <span className="border-[#F4F0E7]/15 absolute right-4 bottom-3 rounded-full border bg-[#080808]/40 px-2 py-1 text-[9px] tracking-[0.16em] text-[#F4F0E7]/55 uppercase backdrop-blur-sm">
+        Explore mode
       </span>
     </div>
   );

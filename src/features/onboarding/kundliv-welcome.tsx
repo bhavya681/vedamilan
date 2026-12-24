@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, CheckCircle2, Heart, Stars, type LucideIcon } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 import { LocaleLink, useAppPathname } from "@/components/i18n/locale-navigation";
 import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
 import { Button } from "@/components/ui/button";
+import { VedicIcon, type VEDIC_ICON } from "@/components/ui/iconify-vedic";
 import {
   Dialog,
   DialogContent,
@@ -26,10 +27,10 @@ import { WORKSPACE_MODE_META, type WorkspaceMode } from "@/lib/workspace/mode";
 
 const MODES: WorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
 
-const MODE_ICON: Record<WorkspaceMode, LucideIcon> = {
-  astrology: Stars,
-  matrimony: Heart,
-  wisdom: BookOpen,
+const MODE_ICON: Record<WorkspaceMode, keyof typeof VEDIC_ICON> = {
+  astrology: "astrology",
+  matrimony: "matrimony",
+  wisdom: "wisdom",
 };
 
 const MODE_DESCRIPTION: Record<WorkspaceMode, string> = {
@@ -143,7 +144,6 @@ export function KundlivWelcome() {
             <div className="grid gap-2 sm:grid-cols-3">
               {MODES.map((mode) => {
                 const active = mode === workspaceMode;
-                const Icon = MODE_ICON[mode];
                 return (
                   <button
                     key={mode}
@@ -165,7 +165,7 @@ export function KundlivWelcome() {
                           : "border-border/50 text-muted-foreground",
                       )}
                     >
-                      <Icon className="h-4 w-4" aria-hidden />
+                      <VedicIcon name={MODE_ICON[mode]} className="h-4 w-4" />
                     </span>
                     <span className="font-display text-sm font-semibold">
                       {WORKSPACE_MODE_META[mode].label}

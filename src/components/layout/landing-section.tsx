@@ -26,7 +26,11 @@ export function LandingSection({
   }[tone];
 
   return (
-    <section id={id} className={cn("relative overflow-x-clip", toneClass, className)} {...props}>
+    <section
+      id={id}
+      className={cn("landing-section relative overflow-x-clip", toneClass, className)}
+      {...props}
+    >
       <div className={cn("landing-container py-10 sm:py-12 md:py-14 lg:py-16", innerClassName)}>
         {children}
       </div>

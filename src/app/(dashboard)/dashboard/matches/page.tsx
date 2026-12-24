@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Search, HeartHandshake, Stars, Users } from "lucide-react";
+import { Search, HeartHandshake, Sparkles, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/layout/page-shell";
@@ -379,7 +379,7 @@ export default function MatchesPage() {
             <section className="space-y-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Stars className="text-gold h-5 w-5" />
+                  <Sparkles className="text-gold h-5 w-5" />
                   <h2 className="font-display text-2xl">Best kundli matches</h2>
                 </div>
                 <p className="text-muted-foreground mt-1 text-sm">

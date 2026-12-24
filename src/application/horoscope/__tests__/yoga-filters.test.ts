@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getYogaCategory,
+  isCelebrityRelevantYoga,
   isRajaStyleYoga,
   partitionYogas,
 } from "@/application/horoscope/yoga-filters";
@@ -39,6 +40,33 @@ describe("yoga filters", () => {
     );
     expect(getYogaCategory({ name: "Saraswati Yoga", code: "SARASWATI" })).toBe("Planetary Yoga");
     expect(getYogaCategory({ name: "Ascendant established", code: "LAGNA_SET" })).toBe("Other");
+  });
+
+  it("keeps celebrity yoga summaries focused on distinctive combinations", () => {
+    expect(
+      isCelebrityRelevantYoga({
+        code: "RAJA_YOGA",
+        name: "Raja Yoga",
+        category: "CAREER",
+        strength: 85,
+      }),
+    ).toBe(true);
+    expect(
+      isCelebrityRelevantYoga({
+        code: "LAGNA_SET",
+        name: "Ascendant established",
+        category: "GENERAL",
+        strength: 50,
+      }),
+    ).toBe(false);
+    expect(
+      isCelebrityRelevantYoga({
+        code: "RUCHAKA_HINT",
+        name: "Ruchaka-like Mars strength",
+        category: "CAREER",
+        strength: 62,
+      }),
+    ).toBe(false);
   });
 
   it("falls back to name matching when the code is unknown", () => {

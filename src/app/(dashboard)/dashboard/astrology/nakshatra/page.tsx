@@ -9,6 +9,9 @@ import { GlassCard } from "@/components/ui/premium-cards";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PanelSkeleton } from "@/components/ui/page-skeletons";
+import { PlanetFieldStrip } from "@/features/horoscope/components/planet-field-strip";
+import { NakshatraGlyph } from "@/features/horoscope/components/nakshatra-glyph";
+import { PlanetGlyphIcon } from "@/features/horoscope/components/planet-symbols";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { routes } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils/cn";
@@ -116,13 +119,17 @@ export default function AstrologyNakshatraPage() {
 
       {!loading && moon ? (
         <div className="space-y-5">
+          <PlanetFieldStrip planets={ordered} selectedPlanet={selected?.planet} />
           <GlassCard className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
                   Janma Nakshatra · Moon
                 </p>
-                <h2 className="font-display mt-1 text-3xl sm:text-4xl">{janmaName}</h2>
+                <h2 className="font-display mt-1 flex items-center gap-2 text-3xl sm:text-4xl">
+                  <span>{janmaName}</span>
+                  <NakshatraGlyph name={janmaName} className="text-gold h-8 w-8 sm:h-9 sm:w-9" />
+                </h2>
                 <p className="text-muted-foreground mt-1 text-sm">
                   {moon.sign} · House {moon.house} · Pada {moon.nakshatraPada ?? "—"} (
                   {padaPurushartha(moon.nakshatraPada)}) · Navamsa{" "}
@@ -130,7 +137,7 @@ export default function AstrologyNakshatraPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">Vimshottari {vimshottariLordOf(janmaName)}</Badge>
+                <Badge variant="outline">Nakshatra lord · {vimshottariLordOf(janmaName)}</Badge>
                 <Badge variant="outline">{vimshottariYearsOf(janmaName)} years</Badge>
                 <Badge variant="outline">{nakshatraNadi(janmaName)} nadi</Badge>
               </div>
@@ -188,7 +195,7 @@ export default function AstrologyNakshatraPage() {
                   <table className="w-full min-w-[720px] text-sm">
                     <thead>
                       <tr className="border-b">
-                        {["Graha", "Nakshatra", "Pada", "Vimshottari", "Sign", "House", "Nadi"].map(
+                        {["Graha", "Nakshatra", "Pada", "Nakshatra lord", "Sign", "House", "Nadi"].map(
                           (h) => (
                             <th
                               key={h}
@@ -214,14 +221,22 @@ export default function AstrologyNakshatraPage() {
                             onClick={() => setSelectedPlanet(p.planet)}
                           >
                             <td className="py-2.5 pr-3 font-medium">
-                              {p.planet}
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>{p.planet}</span>
+                                <PlanetGlyphIcon planet={p.planet} className="text-gold h-4 w-4" />
+                              </span>
                               {p.planet === "Moon" ? (
                                 <span className="text-muted-foreground ml-1 text-[10px]">
                                   Janma
                                 </span>
                               ) : null}
                             </td>
-                            <td className="py-2.5 pr-3">{name}</td>
+                            <td className="py-2.5 pr-3">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>{name}</span>
+                                <NakshatraGlyph name={name} className="text-gold h-5 w-5" />
+                              </span>
+                            </td>
                             <td className="py-2.5 pr-3">{p.nakshatraPada ?? "—"}</td>
                             <td className="py-2.5 pr-3">{vimshottariLordOf(name)}</td>
                             <td className="py-2.5 pr-3">{p.sign}</td>
@@ -300,7 +315,10 @@ function NakshatraDetailCard({
             {planet.planet}
             {planet.isRetrograde ? " · Retrograde" : ""}
           </p>
-          <h2 className="font-display text-2xl">{name}</h2>
+          <h2 className="font-display flex items-center gap-2 text-2xl">
+            <span>{name}</span>
+            <NakshatraGlyph name={name} className="text-gold h-7 w-7" />
+          </h2>
           <p className="text-muted-foreground text-xs">
             {planet.sign} · House {planet.house} · Pada {planet.nakshatraPada ?? "—"} · Navamsa{" "}
             {padaNavamsa(name, planet.nakshatraPada)}
@@ -318,7 +336,7 @@ function NakshatraDetailCard({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Meta label="Deity" value={details.deity} />
         <Meta
-          label="Vimshottari lord"
+          label="Nakshatra lord"
           value={`${vimshottariLordOf(name)} · ${vimshottariYearsOf(name)}y`}
         />
         <Meta label="Gana" value={details.gana} />

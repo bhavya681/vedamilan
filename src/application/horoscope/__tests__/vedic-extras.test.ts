@@ -4,7 +4,7 @@ import { natalKootaFromMoon } from "@/application/horoscope/natal-koota";
 import { computeAshtakavarga } from "@/application/horoscope/ashtakavarga";
 import { insightForYoga } from "@/application/horoscope/yoga-insights";
 import { buildMoonChart } from "@/application/horoscope/chart-variants";
-import type { ChartPlanet } from "@/application/horoscope/chart-builder";
+import { detectYogas, type ChartPlanet } from "@/application/horoscope/chart-builder";
 import {
   computeShadbalaFromChart,
   digVirupas,
@@ -88,6 +88,41 @@ describe("yoga insights", () => {
     expect(insight.activationNow).toMatch(/Jupiter/);
     expect(insight.exemplar.badge).toBeTruthy();
     expect(insight.exemplar.yourEdge.length).toBeGreaterThan(10);
+  });
+});
+
+describe("raja yoga detection", () => {
+  it("returns every distinct kendra-trikona lord association", () => {
+    const planet = (planet: string, sign: string, signId: number, house: number): ChartPlanet => ({
+      planet,
+      sign,
+      signId,
+      house,
+      longitude: signId * 30 + 10,
+      latitude: 0,
+      speed: 1,
+      isRetrograde: false,
+      nakshatra: "Ashwini",
+      nakshatraPada: 1,
+      dignity: null,
+    });
+
+    const yogas = detectYogas(
+      [
+        planet("Sun", "Aries", 0, 1),
+        planet("Moon", "Cancer", 3, 4),
+        planet("Mars", "Aries", 0, 1),
+        planet("Mercury", "Gemini", 2, 3),
+        planet("Jupiter", "Cancer", 3, 4),
+        planet("Venus", "Libra", 6, 7),
+        planet("Saturn", "Capricorn", 9, 10),
+      ],
+      "Aries",
+    ).filter((yoga) => yoga.code === "RAJA_YOGA");
+
+    expect(yogas.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(yogas.map((yoga) => yoga.name)).size).toBe(yogas.length);
+    expect(yogas.map((yoga) => yoga.name).join(" ")).toMatch(/Mars-Sun|Moon-Jupiter/);
   });
 });
 

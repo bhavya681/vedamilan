@@ -1,17 +1,16 @@
 "use client";
 
-import { BookOpen, Heart, Stars, type LucideIcon } from "lucide-react";
-
 import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
+import { VedicIcon, type VEDIC_ICON } from "@/components/ui/iconify-vedic";
 import { cn } from "@/lib/utils/cn";
 import { WORKSPACE_MODE_META, type WorkspaceMode } from "@/lib/workspace/mode";
 
 const MODES: WorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
 
-const MODE_ICON: Record<WorkspaceMode, LucideIcon> = {
-  astrology: Stars,
-  matrimony: Heart,
-  wisdom: BookOpen,
+const MODE_ICON: Record<WorkspaceMode, keyof typeof VEDIC_ICON> = {
+  astrology: "astrology",
+  matrimony: "matrimony",
+  wisdom: "wisdom",
 };
 
 const MODE_HINT: Record<WorkspaceMode, string> = {
@@ -38,7 +37,6 @@ export function ModeEntryCards({ className, eyebrow = "KUNDLIV" }: ModeEntryCard
       <div className="grid gap-2 sm:grid-cols-3">
         {MODES.map((key) => {
           const active = mode === key;
-          const Icon = MODE_ICON[key];
           return (
             <button
               key={key}
@@ -60,7 +58,7 @@ export function ModeEntryCards({ className, eyebrow = "KUNDLIV" }: ModeEntryCard
                     : "border-border/50 text-muted-foreground",
                 )}
               >
-                <Icon className="h-4 w-4" aria-hidden />
+                <VedicIcon name={MODE_ICON[key]} className="h-4 w-4" />
               </span>
               <span className="min-w-0">
                 <span className="font-display flex items-center gap-1.5 text-sm font-semibold">

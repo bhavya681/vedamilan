@@ -38,8 +38,15 @@ export function astrologerAvatarTheme(id: string): AstrologerAvatarTheme | null 
  * No remote/real-person image URLs — portraits are rendered as stylized SVG
  * via `AiAstrologerAvatar`. Returns null so photo loaders skip.
  */
-export function astrologerPortraitUrl(_id: string): string | null {
-  return null;
+/** Return a stable Lorelei avatar for each consultation persona. */
+export function astrologerPortraitUrl(id: string): string {
+  const params = new URLSearchParams({
+    seed: `kundliv-consultation-${id}`,
+    backgroundColor: "f4ecdf",
+    radius: "50",
+  });
+
+  return `https://api.dicebear.com/9.x/lorelei/svg?${params.toString()}`;
 }
 
 export function hasAstrologerPortrait(id: string): boolean {

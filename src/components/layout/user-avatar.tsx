@@ -52,6 +52,20 @@ function initialsFromName(name: string): string {
   return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
 }
 
+// DiceBear receives a random local seed, never a user name, email or id.
+function createLocalAvatarSeed(): string {
+  if (typeof crypto !== "undefined" && "getRandomValues" in crypto) {
+    const values = new Uint32Array(2);
+    crypto.getRandomValues(values);
+    return `vedic-${values[0]!.toString(16)}${values[1]!.toString(16)}`;
+  }
+  return `vedic-${Math.random().toString(36).slice(2)}`;
+}
+
+function diceBearAvatarUrl(seed: string): string {
+  return `https://api.dicebear.com/9.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=f4ecdf&radius=50`;
+}
+
 const sizeClass = {
   sm: "h-7 w-7 text-[10px]",
   md: "h-9 w-9 text-xs",
@@ -68,6 +82,8 @@ export function UserAvatar({
 }) {
   const [photo, setPhoto] = useState<string | null>(cachedPhoto ?? null);
   const [broken, setBroken] = useState(false);
+  const [diceBearBroken, setDiceBearBroken] = useState(false);
+  const [diceBearSeed, setDiceBearSeed] = useState("vedic-avatar");
 
   useEffect(() => {
     let cancelled = false;
@@ -87,8 +103,13 @@ export function UserAvatar({
     };
   }, []);
 
+  useEffect(() => {
+    setDiceBearSeed(createLocalAvatarSeed());
+  }, []);
+
   const initials = initialsFromName(name);
   const showPhoto = Boolean(photo) && !broken;
+  const diceBearUrl = diceBearAvatarUrl(diceBearSeed);
 
   return (
     <span
@@ -108,6 +129,16 @@ export function UserAvatar({
           unoptimized={shouldUnoptimizeImage(photo!)}
           className="object-cover"
           onError={() => setBroken(true)}
+        />
+      ) : !diceBearBroken ? (
+        <Image
+          src={diceBearUrl}
+          alt=""
+          fill
+          sizes={size === "sm" ? "28px" : "36px"}
+          unoptimized
+          className="object-cover"
+          onError={() => setDiceBearBroken(true)}
         />
       ) : (
         initials

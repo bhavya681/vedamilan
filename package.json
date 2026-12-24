@@ -46,6 +46,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
+    "@iconify/react": "^6.0.5",
     "@mastra/core": "^1.50.1",
     "@number-flow/react": "^0.6.2",
     "@openuidev/lang-core": "^1.1.0",

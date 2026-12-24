@@ -107,10 +107,16 @@ export function HoraStudio() {
   const currentSubHoras = currentSubHorasBase.map((s) => ({ ...s }));
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="d2">D2 Hora Kundali</TabsTrigger>
-        <TabsTrigger value="hora">Planetary Hora</TabsTrigger>
+    <Tabs value={tab} onValueChange={setTab} className="min-w-0 space-y-4">
+      <TabsList className="grid h-auto w-full max-w-xl grid-cols-2 gap-1 rounded-2xl p-1">
+        <TabsTrigger value="d2" className="min-h-10 rounded-xl text-xs sm:text-sm">
+          <Sun className="mr-1.5 size-4" aria-hidden />
+          D2 wealth chart
+        </TabsTrigger>
+        <TabsTrigger value="hora" className="min-h-10 rounded-xl text-xs sm:text-sm">
+          <Clock className="mr-1.5 size-4" aria-hidden />
+          Planetary hours
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="d2" className="space-y-4">
@@ -119,11 +125,11 @@ export function HoraStudio() {
         {d2 ? (
           <>
             <div className="grid gap-4 lg:grid-cols-2">
-              <GlassCard className="p-4 space-y-3">
+              <GlassCard className="min-w-0 overflow-hidden p-4 space-y-3">
                 <div className="flex items-center justify-between"><h3 className="font-display text-lg">North Indian D2</h3><Badge variant="outline">Lagna: {d2.lagna.sign}</Badge></div>
                 <NorthIndianKundli chart={d2.chartNorth} className="mx-auto max-w-[420px]" />
               </GlassCard>
-              <GlassCard className="p-4 space-y-3">
+              <GlassCard className="min-w-0 overflow-hidden p-4 space-y-3">
                 <div className="flex items-center justify-between"><h3 className="font-display text-lg">South Indian D2</h3><Badge variant="outline">D2 Hora</Badge></div>
                 <SouthIndianKundli chart={d2.chartSouth} className="mx-auto max-w-[420px]" />
               </GlassCard>
@@ -142,10 +148,10 @@ export function HoraStudio() {
               </GlassCard>
             </div>
 
-            <GlassCard className="p-4 space-y-3">
+            <GlassCard className="min-w-0 overflow-hidden p-4 space-y-3">
               <h3 className="font-display text-lg">Planetary Hora Placement</h3>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[48rem] text-sm">
                   <thead><tr className="text-left text-muted-foreground border-b border-border/40"><th className="py-2 pr-3">Planet</th><th className="py-2 pr-3">Hora</th><th className="py-2 pr-3">Sign</th><th className="py-2 pr-3">House (D2)</th><th className="py-2 pr-3">Nakshatra</th><th className="py-2 pr-3">Degree</th><th className="py-2 pr-3">Dignity</th><th className="py-2">Motion</th></tr></thead>
                   <tbody>{d2.planets.map((p) => <tr key={p.planet} className="border-b border-border/20"><td className="py-2 pr-3 font-medium">{p.planet}</td><td className="py-2 pr-3"><Badge variant={p.hora === "Sun" ? "default" : "secondary"}>{p.hora}</Badge></td><td className="py-2 pr-3">{p.horaSign}</td><td className="py-2 pr-3">{p.house}</td><td className="py-2 pr-3">{p.nakshatra}</td><td className="py-2 pr-3">{p.degreeFormatted}</td><td className="py-2 pr-3">{p.dignity || "—"}{p.isCombust ? " (combust)" : ""}</td><td className="py-2">{p.isRetrograde ? "Retrograde" : "Direct"}</td></tr>)}</tbody>
                 </table>
@@ -239,9 +245,9 @@ export function HoraStudio() {
             )}
 
             <GlassCard className="p-4 space-y-3">
-              <div className="flex items-center justify-between"><h3 className="font-display text-lg">24 Hora Timeline</h3><Badge variant="outline">{hora.date}</Badge></div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><h3 className="font-display text-lg">24 Hora Timeline</h3><Badge variant="outline" className="w-fit">{hora.date}</Badge></div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[42rem] text-sm">
                   <thead><tr className="text-left text-muted-foreground border-b border-border/40"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Hora Lord</th><th className="py-2 pr-3">Start</th><th className="py-2 pr-3">End</th><th className="py-2 pr-3">Phase</th><th className="py-2">Good For</th></tr></thead>
                   <tbody>
                     {horaTable.map((s) => (

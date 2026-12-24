@@ -272,9 +272,11 @@ export function detectYogas(planets: ChartPlanet[], lagnaSign: string): YogaResu
   // 1. KENDRA-TRIKONA RAJA YOGA
   // ============================================
   // Association between Kendra lords (1, 4, 7, 10) and Trikona lords (1, 5, 9)
-  // Through: Conjunction, Mutual Aspect, Exchange (Parivartana), or Kendra-Trikona placement
-  const kendraLords = [1, 4, 7, 10].map(lordOf).filter(Boolean) as string[];
-  const trikonaLords = [1, 5, 9].map(lordOf).filter(Boolean) as string[];
+  // Through: conjunction, mutual graha drishti, or sign exchange. A mere
+  // placement in a Kendra/Trikona is not an association by itself.
+  const kendraLords = [...new Set([1, 4, 7, 10].map(lordOf).filter(Boolean))] as string[];
+  const trikonaLords = [...new Set([1, 5, 9].map(lordOf).filter(Boolean))] as string[];
+  const rajaPairs = new Set<string>();
 
   for (const kLordName of kendraLords) {
     for (const tLordName of trikonaLords) {
@@ -302,16 +304,12 @@ export function detectYogas(planets: ChartPlanet[], lagnaSign: string): YogaResu
         condition = `Parivartana (exchange): ${kLord.planet} in ${kLord.sign} (lord of ${tLord.sign}), ${tLord.planet} in ${tLord.sign} (lord of ${kLord.sign})`;
         strength = 95;
       }
-      // Check Kendra-Trikona relationship
-      else if (hasKendraTrikonaRelationship(kLord.house, tLord.house)) {
-        condition = `Kendra-Trikona association: ${kLord.planet} in H${kLord.house} (${isKendraHouse(kLord.house) ? "Kendra" : isTrikonaHouse(kLord.house) ? "Trikona" : "Other"}), ${tLord.planet} in H${tLord.house} (${isKendraHouse(tLord.house) ? "Kendra" : isTrikonaHouse(tLord.house) ? "Trikona" : "Other"})`;
-        strength = 75;
-      }
-
-      if (condition) {
+      const pairKey = [kLordName, tLordName].sort().join("|");
+      if (condition && !rajaPairs.has(pairKey)) {
+        rajaPairs.add(pairKey);
         yogas.push({
           code: "RAJA_YOGA",
-          name: "Raja Yoga (Kendra-Trikona)",
+          name: `Raja Yoga (${kLordName}-${tLordName})`,
           category: "CAREER",
           strength,
           description: `${kLordName} (kendra lord) and ${tLordName} (trikona lord) associate via ${condition}. Classically supports recognition, authority, and life elevation when dasha supports.`,
@@ -324,10 +322,8 @@ export function detectYogas(planets: ChartPlanet[], lagnaSign: string): YogaResu
               "BPHS 41.1-41.3: Kendra lord and Trikona lord association forms Raja Yoga",
           },
         });
-        break;
       }
     }
-    if (yogas.some((y) => y.code === "RAJA_YOGA")) break;
   }
 
   // ============================================
@@ -351,9 +347,6 @@ export function detectYogas(planets: ChartPlanet[], lagnaSign: string): YogaResu
     } else if (isExchange(ninthLord, tenthLord, lagnaSignId, houseLords)) {
       condition = `Parivartana: ${ninthLord.planet} in ${ninthLord.sign} (lord of ${tenthLord.sign}), ${tenthLord.planet} in ${tenthLord.sign} (lord of ${ninthLord.sign})`;
       strength = 95;
-    } else if (hasKendraTrikonaRelationship(ninthLord.house, tenthLord.house)) {
-      condition = `Kendra-Trikona association between 9th lord (H${ninthLord.house}) and 10th lord (H${tenthLord.house})`;
-      strength = 75;
     }
 
     if (condition) {
@@ -1769,11 +1762,13 @@ export function detectYogas(planets: ChartPlanet[], lagnaSign: string): YogaResu
     }
   }
 
-  // Deduplicate by code
+  // Deduplicate repeated evaluations of the same formation, while preserving
+  // distinct pairings such as multiple Kendra-Trikona Raja Yogas.
   const seen = new Set<string>();
   return yogas.filter((y) => {
-    if (seen.has(y.code)) return false;
-    seen.add(y.code);
+    const key = `${y.code}|${y.name}|${y.details?.condition || y.description}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }

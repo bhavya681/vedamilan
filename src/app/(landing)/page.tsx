@@ -1,6 +1,5 @@
 import dynamic from "next/dynamic";
 
-import { getIllustrativeYogaPreview } from "@/application/horoscope/illustrative-yoga-preview";
 import { HomeGuideChat } from "@/features/ai/components/home-guide-chat";
 import { ThreeExperiences } from "@/features/landing/components/experiences-section";
 import { TrustStrip } from "@/features/landing/components/editorial-sections";
@@ -17,24 +16,6 @@ const AiGuidance = dynamic(() =>
 );
 const CompatibilityVisual = dynamic(() =>
   import("@/features/landing/components/editorial-sections").then((m) => m.CompatibilityVisual),
-);
-const DiscoverMatches = dynamic(() =>
-  import("@/features/landing/components/editorial-sections").then((m) => m.DiscoverMatches),
-);
-const CompatibilityStudio = dynamic(() =>
-  import("@/features/landing/components/product-narrative").then((m) => m.CompatibilityStudio),
-);
-const NotJustAMatch = dynamic(() =>
-  import("@/features/landing/components/editorial-sections").then((m) => m.NotJustAMatch),
-);
-const CoupleSpacePreview = dynamic(() =>
-  import("@/features/landing/components/product-narrative").then((m) => m.CoupleSpacePreview),
-);
-const LifePathAlignment = dynamic(() =>
-  import("@/features/landing/components/editorial-sections").then((m) => m.LifePathAlignment),
-);
-const ConnectionJourney = dynamic(() =>
-  import("@/features/landing/components/editorial-sections").then((m) => m.ConnectionJourney),
 );
 const SafetyTrust = dynamic(() =>
   import("@/features/landing/components/product-narrative").then((m) => m.SafetyTrust),
@@ -53,24 +34,18 @@ const LandingFinalCta = dynamic(() =>
 );
 
 export default function HomePage() {
-  const yogaPreview = getIllustrativeYogaPreview();
-
   return (
     <>
       <main id="main-content">
-        <LandingHero yogaPreview={yogaPreview} />
+        <LandingHero />
+        <TrustStrip />
         <ThreeExperiences />
         <AstrologyExplained />
         <VedicKnowledge />
         <AiGuidance />
+        {/* Keep Matrimony discoverable with one focused showcase rather than repeating
+            relationship sections throughout the public landing page. */}
         <CompatibilityVisual />
-        <DiscoverMatches />
-        <CompatibilityStudio />
-        <NotJustAMatch />
-        <CoupleSpacePreview />
-        <LifePathAlignment />
-        <ConnectionJourney />
-        <TrustStrip />
         <SafetyTrust />
         <International />
         <PricingSection />

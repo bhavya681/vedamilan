@@ -80,10 +80,9 @@ describe("astrology sidebar groups", () => {
       "My Chart",
       "Today & Timing",
       "Advanced Analysis",
-      "Explore & Compare",
       "Guidance & Learning",
+      "Account",
     ]);
-    expect(groups.at(-1)).toBe("Account");
   });
 
   it("exposes every astrology destination through grouped sidebar sections", () => {
@@ -92,15 +91,17 @@ describe("astrology sidebar groups", () => {
     const listed = groups.flatMap((group) =>
       items.filter((item) => (item.group ?? "Menu") === group),
     );
+    const duplicateHrefs = items
+      .map((item) => item.href)
+      .filter((href, index, all) => all.indexOf(href) !== index);
     expect(listed.map((item) => item.href).sort()).toEqual(items.map((item) => item.href).sort());
+    expect(duplicateHrefs).toEqual([]);
     expect(listed.some((item) => item.title === "Celestial Horizon")).toBe(true);
     expect(listed.some((item) => item.title === "Marriage Intelligence")).toBe(true);
-    expect(listed.some((item) => item.title === "Daily Panchanga")).toBe(true);
+    expect(listed.some((item) => item.title === "Vedic Calendar")).toBe(true);
     expect(listed.some((item) => item.title === "Muhurta")).toBe(false);
     expect(items.filter((item) => item.group === "Today & Timing").map((item) => item.title)).toEqual([
-      "Today's Reading",
-      "Predictions",
-      "Daily Panchanga",
+      "Horoscope & Predictions",
       "Gochar",
       "Hora Kundali",
       "Prashna Kundali",

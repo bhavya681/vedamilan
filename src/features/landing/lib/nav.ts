@@ -1,10 +1,10 @@
 import { routes } from "@/lib/constants/routes";
 
 export const landingNav = [
-  { title: "Experiences", href: "/#experiences" },
-  { title: "Kundli", href: "/#vedic" },
-  { title: "AI Guru", href: "/#gurus" },
-  { title: "Compatibility", href: "/#compatibility" },
+  { title: "Astrology", href: "/#vedic" },
+  { title: "Matrimony", href: "/#compatibility" },
+  { title: "Wisdom", href: "/#gurus" },
+  { title: "Explore", href: "/#experiences" },
 ] as const;
 
 export const landingCta = {

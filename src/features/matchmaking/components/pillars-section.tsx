@@ -1,4 +1,4 @@
-import { BrainCircuit, HeartHandshake, Stars } from "lucide-react";
+import { BrainCircuit, HeartHandshake, Sparkles } from "lucide-react";
 
 import { FadeIn } from "@/components/animations/motion";
 
@@ -9,7 +9,7 @@ const pillars = [
     body: "Multi-signal ranking blends personality, preferences, and astrological harmony into clear compatibility scores.",
   },
   {
-    icon: Stars,
+    icon: Sparkles,
     title: "Vedic Horoscope",
     body: "Natal charts powered by Swiss Ephemeris deliver precise planetary positions for kundali and dasha insights.",
   },

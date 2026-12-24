@@ -1,4 +1,6 @@
 {
+  "vedicCalendar": "Vedic Calendar",
+  "groupExplore": "Explore",
   "home": "गृहम्",
   "matches": "मेलनानि",
   "search": "अन्वेषणम्",
@@ -9,6 +11,7 @@
   "compatibility": "अनुकूलता",
   "horoscope": "जन्मकुण्डली",
   "calendar": "पञ्चाङ्गम्",
+  "lifeTimeline": "Life Timeline",
   "premium": "प्रीमियम्",
   "settings": "विन्यासाः",
   "notifications": "सूचनाः",

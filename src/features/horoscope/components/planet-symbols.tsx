@@ -205,6 +205,25 @@ export function PlanetSymbolSvg({
   }
 }
 
+/** Compact, accessible planet mark for headings, tables, and list rows. */
+export function PlanetGlyphIcon({
+  planet,
+  className,
+}: {
+  planet: string;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 8 8"
+      className={cn("inline-block h-5 w-5 shrink-0 align-[-0.2em]", className)}
+      aria-hidden
+    >
+      <PlanetSymbolSvg planet={planet} cx={4} cy={4} size={2.45} />
+    </svg>
+  );
+}
+
 export function ChartViewToggle({
   value,
   onChange,
