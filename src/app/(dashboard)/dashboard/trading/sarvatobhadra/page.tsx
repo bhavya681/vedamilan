@@ -99,19 +99,19 @@ function RayLegend() {
   return (
     <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 text-[11px]">
       <span className="flex items-center gap-1.5">
-        <i className="bg-gold h-2.5 w-2.5 rounded-full" />
+        <i className="bg-gold h-2.5 w-2.5 rounded-full dark:bg-white" />
         Selected origin
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+        <i className="h-2.5 w-2.5 rounded-full bg-amber-500 dark:bg-zinc-500" />
         Front ray
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+        <i className="h-2.5 w-2.5 rounded-full bg-violet-500 dark:bg-zinc-400" />
         Clockwise ray
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+        <i className="h-2.5 w-2.5 rounded-full bg-emerald-500 dark:bg-zinc-300" />
         Counter-clockwise ray
       </span>
     </div>
@@ -138,8 +138,8 @@ function SarvatobhadraBoard({
 
   return (
     <div className="space-y-4">
-      <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border border-black/10 bg-stone-100 p-1.5 shadow-inner sm:p-3 dark:border-white/10 dark:bg-slate-950">
-        <div className="grid aspect-square grid-cols-9 grid-rows-9 overflow-hidden rounded-xl border border-black/20 dark:border-white/20">
+      <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border border-black/10 bg-stone-100 p-1.5 shadow-inner sm:p-3 dark:border-zinc-800 dark:bg-black">
+        <div className="grid aspect-square grid-cols-9 grid-rows-9 overflow-hidden rounded-xl border border-black/20 dark:border-zinc-800">
           {analysis.grid.map((cell) => {
             const cellRay = rayKinds.get(cellKey(cell));
             const origin =
@@ -152,20 +152,23 @@ function SarvatobhadraBoard({
                 key={cellKey(cell)}
                 className={cn(
                   "relative flex min-w-0 items-center justify-center border-[0.5px] border-black/15 p-0.5 text-center text-[7px] leading-tight text-slate-700 transition-colors sm:text-[10px] dark:border-white/10 dark:text-slate-300",
-                  cell.kind === "nakshatra" && "bg-lime-50/80 font-medium dark:bg-emerald-950/35",
-                  cell.kind === "rashi" && "bg-sky-50/80 dark:bg-sky-950/35",
-                  cell.kind === "tithi" && "bg-fuchsia-50/80 dark:bg-fuchsia-950/30",
-                  cell.kind === "weekday" && "bg-amber-50/80 dark:bg-amber-950/30",
-                  cell.kind === "vowel" && "bg-white dark:bg-slate-900",
-                  cell.kind === "letter" && "bg-slate-50 dark:bg-slate-900/80",
+                  cell.kind === "nakshatra" && "bg-lime-50/80 font-medium dark:bg-black",
+                  cell.kind === "rashi" && "bg-sky-50/80 dark:bg-zinc-950",
+                  cell.kind === "tithi" && "bg-fuchsia-50/80 dark:bg-zinc-900",
+                  cell.kind === "weekday" && "bg-amber-50/80 dark:bg-zinc-900",
+                  cell.kind === "vowel" && "bg-white dark:bg-black",
+                  cell.kind === "letter" && "bg-slate-50 dark:bg-zinc-950",
                   cell.kind === "corner" &&
-                    "bg-slate-200/70 text-[6px] tracking-wide uppercase dark:bg-slate-800",
-                  cellRay === "front" && "ring-2 ring-amber-400/80 ring-inset",
-                  cellRay === "clockwise" && "ring-2 ring-violet-400/80 ring-inset",
-                  cellRay === "counter-clockwise" && "ring-2 ring-emerald-400/80 ring-inset",
-                  origin && "bg-gold/85 ring-gold text-slate-950 ring-2 ring-inset",
-                  isActiveTithi && "ring-2 ring-fuchsia-500 ring-inset",
-                  isActiveWeekday && "ring-2 ring-amber-500 ring-inset",
+                    "bg-slate-200/70 text-[6px] tracking-wide uppercase dark:bg-zinc-800",
+                  cellRay === "front" && "ring-2 ring-amber-400/80 ring-inset dark:ring-zinc-500",
+                  cellRay === "clockwise" &&
+                    "ring-2 ring-violet-400/80 ring-inset dark:ring-zinc-400",
+                  cellRay === "counter-clockwise" &&
+                    "ring-2 ring-emerald-400/80 ring-inset dark:ring-zinc-300",
+                  origin &&
+                    "bg-gold/85 ring-gold text-slate-950 ring-2 ring-inset dark:bg-white dark:text-black dark:ring-white",
+                  isActiveTithi && "ring-2 ring-fuchsia-500 ring-inset dark:ring-zinc-300",
+                  isActiveWeekday && "ring-2 ring-amber-500 ring-inset dark:ring-zinc-300",
                 )}
                 title={`${cell.label}${cell.kind === "nakshatra" ? " · Nakshatra" : ""}`}
               >
@@ -249,9 +252,9 @@ function TradingReferenceCharts({
                         <span
                           className={cn(
                             "font-medium",
-                            band === "very-fast" && "text-rose-600 dark:text-rose-300",
-                            band === "fast" && "text-amber-600 dark:text-amber-300",
-                            band === "normal" && "text-emerald-600 dark:text-emerald-300",
+                            band === "very-fast" && "text-rose-600 dark:text-zinc-200",
+                            band === "fast" && "text-amber-600 dark:text-zinc-300",
+                            band === "normal" && "text-emerald-600 dark:text-zinc-400",
                           )}
                         >
                           {speedBandLabel(band)} · {Math.abs(live.speedLongitude ?? 0).toFixed(4)}
@@ -437,7 +440,7 @@ export default function SarvatobhadraPage() {
                 const next = new Date(event.target.value);
                 if (!Number.isNaN(next.getTime())) setDate(next);
               }}
-              className="border-border bg-background h-9 rounded-lg border px-3 text-sm outline-none focus:ring-2 focus:ring-amber-400/50"
+              className="border-border bg-background h-9 rounded-lg border px-3 text-sm outline-none focus:ring-2 focus:ring-amber-400/50 dark:focus:ring-zinc-500/70"
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -547,7 +550,8 @@ export default function SarvatobhadraPage() {
                       onClick={() => setSelectedPlanet(placement.planet)}
                       className={cn(
                         "border-border/60 hover:bg-muted/40 flex items-center justify-between rounded-xl border p-3 text-left transition-colors",
-                        selectedPlanet === placement.planet && "border-gold/70 bg-gold/10",
+                        selectedPlanet === placement.planet &&
+                          "border-gold/70 bg-gold/10 dark:border-zinc-500 dark:bg-zinc-900",
                       )}
                     >
                       <span className="min-w-0">
