@@ -46,6 +46,28 @@ export const profileUpdateSchema = z
         showOnlineStatus: z.boolean().optional(),
       })
       .optional(),
+    tradingPreferences: z
+      .object({
+        enabled: z.boolean().optional(),
+        style: z.enum(["INTRADAY", "SWING", "POSITIONAL", "LONG_TERM"]).optional(),
+        marketScope: z.enum(["INDIA", "INTERNATIONAL", "BOTH"]).optional(),
+        markets: z.array(z.string().max(40)).max(20).optional(),
+        preferredInstruments: z.array(z.string().max(80)).max(50).optional(),
+        timezone: z.string().min(2).max(64).optional(),
+        astrology: z
+          .object({
+            ayanamsha: z.enum(["LAHIRI", "RAMAN", "KRISHNAMURTI", "FAGAN_BRADLEY"]).optional(),
+            useNatalContext: z.boolean().optional(),
+          })
+          .optional(),
+        notifications: z
+          .object({
+            transitAlerts: z.boolean().optional(),
+            calendarReminders: z.boolean().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
     /** Pass true to mark guided onboarding finished (or skipped). */
     completeOnboarding: z.boolean().optional(),
   })
@@ -79,7 +101,9 @@ function isValidCivilDate(value: string): boolean {
   const month = Number(match[2]);
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 function isValidClockTime(value: string): boolean {
@@ -101,13 +125,24 @@ export function isValidIanaTimezone(value: string): boolean {
 }
 
 export const birthDetailsSchema = z.object({
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidCivilDate, "Invalid calendar date"),
-  birthTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).refine(isValidClockTime, "Invalid clock time"),
+  birthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine(isValidCivilDate, "Invalid calendar date"),
+  birthTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/)
+    .refine(isValidClockTime, "Invalid clock time"),
   birthTimeUnknown: z.boolean().optional(),
   placeName: z.string().min(2).max(200),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  timezone: z.string().min(2).max(64).refine(isValidIanaTimezone, "Invalid IANA timezone").default("Asia/Kolkata"),
+  timezone: z
+    .string()
+    .min(2)
+    .max(64)
+    .refine(isValidIanaTimezone, "Invalid IANA timezone")
+    .default("Asia/Kolkata"),
   ayanamsha: z.string().optional(),
   chartStylePreference: z.enum(["NORTH", "SOUTH", "EAST"]).optional(),
 });

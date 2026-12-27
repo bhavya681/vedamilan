@@ -145,7 +145,7 @@ export class ProfileService {
     await this.ensureConnected();
     await this.getOrCreateProfile(userId);
 
-    const { completeOnboarding, privacy, ...rest } = input;
+    const { completeOnboarding, privacy, tradingPreferences, ...rest } = input;
     const payload: Record<string, unknown> = { ...rest };
     if (rest.dateOfBirth) {
       payload.dateOfBirth = new Date(rest.dateOfBirth);
@@ -165,6 +165,33 @@ export class ProfileService {
         acceptInterests: prev.acceptInterests !== false,
         showOnlineStatus: Boolean(prev.showOnlineStatus),
         ...privacy,
+      };
+    }
+    if (tradingPreferences) {
+      const existing = await Profile.findOne({ userId }).select("tradingPreferences").lean();
+      const previous = (existing?.tradingPreferences || {}) as Record<string, unknown>;
+      const previousAstrology = (previous.astrology || {}) as Record<string, unknown>;
+      const previousNotifications = (previous.notifications || {}) as Record<string, unknown>;
+      payload.tradingPreferences = {
+        enabled: previous.enabled === true,
+        style: previous.style || "INTRADAY",
+        marketScope: previous.marketScope || "INDIA",
+        markets: Array.isArray(previous.markets) ? previous.markets : ["COMMODITIES"],
+        preferredInstruments: Array.isArray(previous.preferredInstruments)
+          ? previous.preferredInstruments
+          : [],
+        timezone: previous.timezone || "Asia/Kolkata",
+        astrology: {
+          ayanamsha: previousAstrology.ayanamsha || "LAHIRI",
+          useNatalContext: previousAstrology.useNatalContext !== false,
+          ...(tradingPreferences.astrology || {}),
+        },
+        notifications: {
+          transitAlerts: Boolean(previousNotifications.transitAlerts),
+          calendarReminders: Boolean(previousNotifications.calendarReminders),
+          ...(tradingPreferences.notifications || {}),
+        },
+        ...tradingPreferences,
       };
     }
     if (completeOnboarding === true) {

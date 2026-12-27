@@ -17,6 +17,7 @@ import {
   Gem,
   GitBranch,
   GitCompare,
+  Grid3X3,
   Hash,
   Headphones,
   Heart,
@@ -31,6 +32,7 @@ import {
   MoonStar,
   NotebookPen,
   Orbit,
+  CandlestickChart,
   PieChart,
   Scale,
   ScanHeart,
@@ -71,6 +73,19 @@ export const dashboardNavIcons: Record<string, LucideIcon> = {
   [routes.vedicCalendar]: CalendarDays,
   [routes.gochar]: Orbit,
   [routes.astrologyGochar]: Orbit,
+  [routes.trading]: CandlestickChart,
+  [routes.tradingTransits]: Orbit,
+  [routes.tradingSarvatobhadra]: Grid3X3,
+  [routes.tradingMarketWatch]: Table2,
+  [routes.tradingAstroMarket]: CandlestickChart,
+  [routes.tradingCalendar]: CalendarDays,
+  [routes.tradingHistorical]: CalendarRange,
+  [routes.tradingBacktest]: GitCompare,
+  [routes.tradingRisk]: Scale,
+  [routes.tradingJournal]: NotebookPen,
+  [routes.tradingEconomic]: PieChart,
+  [routes.tradingGuru]: BrainCircuit,
+  [routes.tradingEducation]: BookOpen,
 
   [routes.kundli]: PieChart,
   [routes.planets]: Table2,
@@ -181,6 +196,20 @@ export function isDashboardNavActive(pathname: string, href: string, search = ""
   if (href === routes.wisdomJournal) return matchesPath(pathname, routes.wisdomJournal);
   if (href === routes.numerology) return matchesPath(pathname, routes.numerology);
   if (href === routes.astrologyYogas) return matchesPath(pathname, routes.astrologyYogas);
+  if (href === routes.trading) return pathname === routes.trading;
+  if (href === routes.tradingTransits) return matchesPath(pathname, routes.tradingTransits);
+  if (href === routes.tradingSarvatobhadra)
+    return matchesPath(pathname, routes.tradingSarvatobhadra);
+  if (href === routes.tradingMarketWatch) return matchesPath(pathname, routes.tradingMarketWatch);
+  if (href === routes.tradingAstroMarket) return matchesPath(pathname, routes.tradingAstroMarket);
+  if (href === routes.tradingCalendar) return matchesPath(pathname, routes.tradingCalendar);
+  if (href === routes.tradingHistorical) return matchesPath(pathname, routes.tradingHistorical);
+  if (href === routes.tradingBacktest) return matchesPath(pathname, routes.tradingBacktest);
+  if (href === routes.tradingRisk) return matchesPath(pathname, routes.tradingRisk);
+  if (href === routes.tradingJournal) return matchesPath(pathname, routes.tradingJournal);
+  if (href === routes.tradingEconomic) return matchesPath(pathname, routes.tradingEconomic);
+  if (href === routes.tradingGuru) return matchesPath(pathname, routes.tradingGuru);
+  if (href === routes.tradingEducation) return matchesPath(pathname, routes.tradingEducation);
   if (href === routes.astrologyNakshatra) return matchesPath(pathname, routes.astrologyNakshatra);
   if (href === routes.astrologyDasha) return matchesPath(pathname, routes.astrologyDasha);
   if (href === routes.astrologyDivisionalCharts)

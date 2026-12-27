@@ -114,6 +114,31 @@ const profileSchema = new Schema(
       },
       reducedMotion: { type: Boolean, default: false },
     },
+    /** Authenticated-user preferences for the optional market-research workspace. */
+    tradingPreferences: {
+      enabled: { type: Boolean, default: false },
+      style: {
+        type: String,
+        enum: ["INTRADAY", "SWING", "POSITIONAL", "LONG_TERM"],
+        default: "INTRADAY",
+      },
+      marketScope: {
+        type: String,
+        enum: ["INDIA", "INTERNATIONAL", "BOTH"],
+        default: "INDIA",
+      },
+      markets: { type: [String], default: ["COMMODITIES"] },
+      preferredInstruments: { type: [String], default: [] },
+      timezone: { type: String, default: "Asia/Kolkata" },
+      astrology: {
+        ayanamsha: { type: String, default: "LAHIRI" },
+        useNatalContext: { type: Boolean, default: true },
+      },
+      notifications: {
+        transitAlerts: { type: Boolean, default: false },
+        calendarReminders: { type: Boolean, default: false },
+      },
+    },
     /** Locale / region preferences — display only; never mutates birth or astrology data. */
     localization: {
       language: { type: String, default: "en", index: true },

@@ -33,6 +33,9 @@ export type PlanetPosition = {
   latitude: number;
   distance: number;
   speedLongitude: number;
+  /** Optional for legacy fixtures; Swiss Ephemeris provides both values. */
+  speedLatitude?: number;
+  speedDistance?: number;
 };
 
 export type HouseSystemResult = {
@@ -272,6 +275,8 @@ export class SwissEphemerisService {
       latitude: calc.data[1] ?? 0,
       distance: calc.data[2] ?? 0,
       speedLongitude: calc.data[3] ?? 0,
+      speedLatitude: calc.data[4] ?? 0,
+      speedDistance: calc.data[5] ?? 0,
     };
   }
 
@@ -289,6 +294,8 @@ export class SwissEphemerisService {
         latitude: -result.rahu.latitude,
         distance: result.rahu.distance,
         speedLongitude: result.rahu.speedLongitude,
+        speedLatitude: -(result.rahu.speedLatitude ?? 0),
+        speedDistance: result.rahu.speedDistance ?? 0,
       };
 
       return result;

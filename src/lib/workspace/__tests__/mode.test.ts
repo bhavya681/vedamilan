@@ -12,6 +12,7 @@ describe("workspace mode", () => {
     expect(isWorkspaceMode("astrology")).toBe(true);
     expect(isWorkspaceMode("matrimony")).toBe(true);
     expect(isWorkspaceMode("wisdom")).toBe(true);
+    expect(isWorkspaceMode("trading")).toBe(true);
     expect(isWorkspaceMode("dating")).toBe(false);
   });
 
@@ -24,6 +25,7 @@ describe("workspace mode", () => {
     expect(WORKSPACE_MODE_META.astrology.homePath).toBe("/dashboard/astrology");
     expect(WORKSPACE_MODE_META.matrimony.homePath).toBe("/dashboard/matrimony");
     expect(WORKSPACE_MODE_META.wisdom.homePath).toBe("/dashboard/vedic-wisdom");
+    expect(WORKSPACE_MODE_META.trading.homePath).toBe("/dashboard/trading");
   });
 
   it("infers mode from dashboard paths", () => {
@@ -32,6 +34,7 @@ describe("workspace mode", () => {
     expect(inferModeFromPath("/dashboard/compatibility")).toBe("matrimony");
     expect(inferModeFromPath("/dashboard/vedic-wisdom")).toBe("wisdom");
     expect(inferModeFromPath("/en/dashboard/vedic-wisdom/vasistha/chat")).toBe("wisdom");
+    expect(inferModeFromPath("/dashboard/trading/transits")).toBe("trading");
     expect(inferModeFromPath("/dashboard/settings")).toBeNull();
     expect(inferModeFromPath("/pricing")).toBeNull();
   });

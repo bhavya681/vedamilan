@@ -3,7 +3,12 @@ import { connectMongo } from "@/infrastructure/database/mongodb";
 import { swissEphemerisService, type AyanamshaMode } from "@/lib/services/swiss-ephemeris";
 import { NotFoundError } from "@/lib/utils/error-handler";
 import { resolveAyanamsha } from "@/application/horoscope/horoscope.service";
-import { longitudeToSign } from "@/application/horoscope/vedic-constants";
+import {
+  longitudeToNakshatra,
+  longitudeToSign,
+  nakshatraLord,
+} from "@/application/horoscope/vedic-constants";
+import type { PlanetKey } from "@/lib/services/swiss-ephemeris";
 import {
   buildEastChart,
   buildNorthChart,
@@ -14,8 +19,17 @@ import {
 export type GocharPlanet = {
   planet: string;
   sign: string;
+  longitude: number;
+  degreeInSign: number;
+  latitude: number;
+  distance: number;
+  speedLongitude: number;
+  speedLatitude: number;
+  speedDistance: number;
   houseFromNatalLagna: number;
   nakshatra: string;
+  nakshatraPada: 1 | 2 | 3 | 4;
+  nakshatraLord: string;
   isRetrograde: boolean;
   note: string;
 };
@@ -100,12 +114,29 @@ function buildGocharSnapshot(
   const chartEast = buildEastChart(classical, natalLagnaSignId, natalLagnaDegree || 0);
 
   const planets: GocharPlanet[] = classical.map((p) => ({
-    planet: p.planet,
-    sign: p.sign,
-    houseFromNatalLagna: p.house,
-    nakshatra: p.nakshatra,
-    isRetrograde: p.isRetrograde,
-    note: gocharNote(p.planet, p.house),
+    ...(() => {
+      const key = p.planet.toLowerCase() as PlanetKey;
+      const raw = positions[key];
+      const sign = longitudeToSign(raw.longitude);
+      const nak = longitudeToNakshatra(raw.longitude);
+      return {
+        planet: p.planet,
+        sign: p.sign,
+        longitude: sign.longitude,
+        degreeInSign: sign.degreeInSign,
+        latitude: raw.latitude,
+        distance: raw.distance,
+        speedLongitude: raw.speedLongitude,
+        speedLatitude: raw.speedLatitude ?? 0,
+        speedDistance: raw.speedDistance ?? 0,
+        houseFromNatalLagna: p.house,
+        nakshatra: nak.nakshatra,
+        nakshatraPada: nak.nakshatraPada,
+        nakshatraLord: nakshatraLord(nak.nakshatra),
+        isRetrograde: raw.speedLongitude < 0,
+        note: gocharNote(p.planet, p.house),
+      };
+    })(),
   }));
 
   const transitAsc = longitudeToSign(transitLagnaLong);

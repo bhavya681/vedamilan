@@ -40,6 +40,12 @@ describe("isDashboardNavActive", () => {
     expect(isDashboardNavActive(routes.astrologyNorthHorizon, routes.astrologyGochar)).toBe(false);
   });
 
+  it("keeps the Trading desk parent inactive on its transit child route", () => {
+    expect(isDashboardNavActive(routes.trading, routes.trading)).toBe(true);
+    expect(isDashboardNavActive(routes.trading, routes.tradingTransits)).toBe(false);
+    expect(isDashboardNavActive(routes.tradingTransits, routes.tradingTransits)).toBe(true);
+  });
+
   it("keeps My Kundli selected for chart views without their own nav tab", () => {
     expect(isDashboardNavActive(routes.chartNorth, routes.kundli)).toBe(true);
     expect(isDashboardNavActive(routes.planets, routes.kundli)).toBe(false);

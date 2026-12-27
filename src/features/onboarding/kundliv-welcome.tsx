@@ -25,15 +25,16 @@ import { fetchJsonWhenAuthed, isAbortError } from "@/lib/http/session-fetch";
 import { cn } from "@/lib/utils/cn";
 import { WORKSPACE_MODE_META, type WorkspaceMode } from "@/lib/workspace/mode";
 
-const MODES: WorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
+type CoreWorkspaceMode = Exclude<WorkspaceMode, "trading">;
+const MODES: CoreWorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
 
-const MODE_ICON: Record<WorkspaceMode, keyof typeof VEDIC_ICON> = {
+const MODE_ICON: Record<CoreWorkspaceMode, keyof typeof VEDIC_ICON> = {
   astrology: "astrology",
   matrimony: "matrimony",
   wisdom: "wisdom",
 };
 
-const MODE_DESCRIPTION: Record<WorkspaceMode, string> = {
+const MODE_DESCRIPTION: Record<CoreWorkspaceMode, string> = {
   astrology: "Kundli, dashas, and AI Guru guidance",
   matrimony: "Matches, compatibility, and conscious discovery",
   wisdom: "Ask the Sages and Wisdom Journal",

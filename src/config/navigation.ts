@@ -98,15 +98,61 @@ export const dashboardNav: NavItem[] = [
     group: "Today & Timing",
     modes: ["astrology"],
   },
-  { title: "Hora Kundali", href: routes.astrologyHora, group: "Today & Timing", modes: ["astrology"] },
-  { title: "Prashna Kundali", href: routes.astrologyPrashna, group: "Today & Timing", modes: ["astrology"] },
-  { title: "Life Timeline", href: routes.lifeTimeline, group: "Today & Timing", modes: ["astrology"] },
+  {
+    title: "Hora Kundali",
+    href: routes.astrologyHora,
+    group: "Today & Timing",
+    modes: ["astrology"],
+  },
+  {
+    title: "Prashna Kundali",
+    href: routes.astrologyPrashna,
+    group: "Today & Timing",
+    modes: ["astrology"],
+  },
+  {
+    title: "Life Timeline",
+    href: routes.lifeTimeline,
+    group: "Today & Timing",
+    modes: ["astrology"],
+  },
   {
     title: "Vedic Calendar",
     href: routes.astrologyPanchanga,
     description: "Panchanga, festivals, transits, and muhurta",
     group: "Today & Timing",
     modes: ["astrology"],
+  },
+
+  {
+    title: "Trading desk",
+    href: routes.trading,
+    description: "Time-aware planetary motion and transit tracking",
+    group: "Trading",
+    modes: ["trading"],
+  },
+  {
+    title: "Planet motion",
+    href: routes.tradingTransits,
+    description: "Speed, direction, nakshatra and pada at any time",
+    group: "Trading",
+    modes: ["trading"],
+  },
+  {
+    title: "Sarvatobhadra Analysis",
+    href: routes.tradingSarvatobhadra,
+    description: "Transit vedha, nakshatra rays and market-time research context",
+    group: "Trading",
+    modes: ["trading"],
+  },
+  { title: "Trading Calendar", href: routes.tradingCalendar, group: "Trading", modes: ["trading"] },
+  { title: "Capital & Risk", href: routes.tradingRisk, group: "Practice", modes: ["trading"] },
+  { title: "Trading Guru", href: routes.tradingGuru, group: "Guidance", modes: ["trading"] },
+  {
+    title: "Vyapar-Shiksha",
+    href: routes.tradingEducation,
+    group: "Guidance",
+    modes: ["trading"],
   },
 
   {
@@ -157,8 +203,18 @@ export const dashboardNav: NavItem[] = [
     group: "Advanced Analysis",
     modes: ["astrology"],
   },
-  { title: "Numerology", href: routes.numerology, group: "Advanced Analysis", modes: ["astrology"] },
-  { title: "Celestial Horizon", href: routes.astrologyNorthHorizon, group: "Advanced Analysis", modes: ["astrology"] },
+  {
+    title: "Numerology",
+    href: routes.numerology,
+    group: "Advanced Analysis",
+    modes: ["astrology"],
+  },
+  {
+    title: "Celestial Horizon",
+    href: routes.astrologyNorthHorizon,
+    group: "Advanced Analysis",
+    modes: ["astrology"],
+  },
 
   { title: "AI Guru", href: routes.aiInsights, group: "Guidance & Learning", modes: ["astrology"] },
   {
@@ -234,6 +290,7 @@ const GROUP_ORDER: Record<WorkspaceMode, string[]> = {
   ],
   matrimony: ["Main", "Discover", "Connect", "Account"],
   wisdom: ["Main", "Wisdom", "Account"],
+  trading: ["Main", "Trading", "Practice", "Guidance", "Account"],
 };
 
 export function navGroupsForMode(mode: WorkspaceMode): string[] {

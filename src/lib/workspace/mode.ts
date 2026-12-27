@@ -1,8 +1,9 @@
 import { stripLocaleFromPathname } from "@/lib/i18n/path";
 
-export type WorkspaceMode = "astrology" | "matrimony" | "wisdom";
+export type WorkspaceMode = "astrology" | "matrimony" | "wisdom" | "trading";
 
 export const WORKSPACE_MODE_STORAGE_KEY = "vedamilan.workspace-mode.v1";
+export const TRADING_MODE_STORAGE_KEY = "vedamilan.trading-mode-enabled.v1";
 export const DEFAULT_WORKSPACE_MODE: WorkspaceMode = "astrology";
 
 export const WORKSPACE_MODE_META: Record<
@@ -24,10 +25,34 @@ export const WORKSPACE_MODE_META: Record<
     subtitle: "Reflect with guided Vedic wisdom",
     homePath: "/dashboard/vedic-wisdom",
   },
+  trading: {
+    label: "Trading",
+    subtitle: "Track planetary motion with a time-aware transit desk",
+    homePath: "/dashboard/trading",
+  },
 };
 
 export function isWorkspaceMode(value: unknown): value is WorkspaceMode {
-  return value === "astrology" || value === "matrimony" || value === "wisdom";
+  return (
+    value === "astrology" || value === "matrimony" || value === "wisdom" || value === "trading"
+  );
+}
+
+export function readTradingModeEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(TRADING_MODE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeTradingModeEnabled(enabled: boolean) {
+  try {
+    window.localStorage.setItem(TRADING_MODE_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
 }
 
 export function readLocalWorkspaceMode(): WorkspaceMode {
@@ -57,6 +82,7 @@ export function inferModeFromPath(pathname: string): WorkspaceMode | null {
   if (bare.startsWith("/dashboard/astrology")) return "astrology";
   if (bare.startsWith("/dashboard/matrimony")) return "matrimony";
   if (bare.startsWith("/dashboard/vedic-wisdom")) return "wisdom";
+  if (bare.startsWith("/dashboard/trading")) return "trading";
 
   const astrologyPrefixes = [
     "/dashboard/kundli",

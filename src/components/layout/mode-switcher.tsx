@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { CandlestickChart } from "lucide-react";
 
 import { useT } from "@/components/i18n/i18n-provider";
 import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
@@ -9,7 +10,7 @@ import { VedicIcon } from "@/components/ui/iconify-vedic";
 import type { WorkspaceMode } from "@/lib/workspace/mode";
 import { cn } from "@/lib/utils/cn";
 
-const MODES: WorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
+const CORE_MODES: WorkspaceMode[] = ["astrology", "matrimony", "wisdom"];
 
 const spring = { type: "spring" as const, stiffness: 460, damping: 38, mass: 0.65 };
 
@@ -78,6 +79,10 @@ function WisdomGlyph({ className, active }: { className?: string; active?: boole
   );
 }
 
+function TradingGlyph({ className }: { className?: string; active?: boolean }) {
+  return <CandlestickChart className={className} aria-hidden />;
+}
+
 const MODE_VISUAL: Record<WorkspaceMode, ModeVisual> = {
   astrology: {
     index: "01",
@@ -103,17 +108,27 @@ const MODE_VISUAL: Record<WorkspaceMode, ModeVisual> = {
     bar: "bg-primary",
     Glyph: WisdomGlyph,
   },
+  trading: {
+    index: "04",
+    soft: "from-emerald-500/18 via-emerald-500/8 to-transparent",
+    glow: "bg-emerald-500/25",
+    ink: "text-emerald-600 dark:text-emerald-400",
+    bar: "bg-emerald-500",
+    Glyph: TradingGlyph,
+  },
 };
 
 function modeLabelKey(mode: WorkspaceMode) {
   if (mode === "astrology") return "navigation.modeAstrology";
   if (mode === "wisdom") return "navigation.modeRishiSage";
+  if (mode === "trading") return "navigation.modeTrading";
   return "navigation.modeMatrimony";
 }
 
 function modeSubtitleKey(mode: WorkspaceMode) {
   if (mode === "astrology") return "navigation.modeAstrologySubtitle";
   if (mode === "wisdom") return "navigation.modeRishiSageSubtitle";
+  if (mode === "trading") return "navigation.modeTradingSubtitle";
   return "navigation.modeMatrimonySubtitle";
 }
 
@@ -125,7 +140,8 @@ export function ModeSwitcher({
   /** Icon-only for collapsed sidebar */
   compact?: boolean;
 }) {
-  const { mode, setMode, hydrated } = useWorkspaceMode();
+  const { mode, setMode, hydrated, tradingEnabled } = useWorkspaceMode();
+  const modes: WorkspaceMode[] = tradingEnabled ? [...CORE_MODES, "trading"] : CORE_MODES;
   const t = useT();
   const reduceMotion = useReducedMotion();
   const activeVisual = MODE_VISUAL[mode];
@@ -150,7 +166,7 @@ export function ModeSwitcher({
           )}
           aria-hidden
         />
-        {MODES.map((key) => {
+        {modes.map((key) => {
           const active = mode === key;
           const label = t(modeLabelKey(key));
           const subtitle = t(modeSubtitleKey(key));
@@ -231,8 +247,13 @@ export function ModeSwitcher({
         </div>
       </div>
 
-      <div className="relative grid grid-cols-3 gap-1 p-1.5 pt-1">
-        {MODES.map((key) => {
+      <div
+        className={cn(
+          "relative grid gap-1 p-1.5 pt-1",
+          modes.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3",
+        )}
+      >
+        {modes.map((key) => {
           const active = mode === key;
           const label = t(modeLabelKey(key));
           const subtitle = t(modeSubtitleKey(key));

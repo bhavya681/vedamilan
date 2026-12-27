@@ -12,12 +12,22 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n/i18n-provider";
 import { routes } from "@/lib/constants/routes";
 import { authClient } from "@/lib/auth/client";
+import { useWorkspaceMode } from "@/components/providers/workspace-mode-provider";
 
 type Bundle = {
   profile: {
     about?: string;
     headline?: string;
     visibility?: string;
+    tradingPreferences?: {
+      enabled?: boolean;
+      style?: "INTRADAY" | "SWING" | "POSITIONAL" | "LONG_TERM";
+      marketScope?: "INDIA" | "INTERNATIONAL" | "BOTH";
+      preferredInstruments?: string[];
+      timezone?: string;
+      astrology?: { ayanamsha?: string; useNatalContext?: boolean };
+      notifications?: { transitAlerts?: boolean; calendarReminders?: boolean };
+    };
   };
   user?: { name?: string; email?: string };
 };
@@ -32,6 +42,12 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { tradingEnabled, setTradingEnabled } = useWorkspaceMode();
+  const [tradingStyle, setTradingStyle] = useState("INTRADAY");
+  const [marketScope, setMarketScope] = useState("INDIA");
+  const [preferredInstruments, setPreferredInstruments] = useState("NIFTY 50, GOLD");
+  const [tradingTimezone, setTradingTimezone] = useState("Asia/Kolkata");
+  const [transitAlerts, setTransitAlerts] = useState(false);
 
   useEffect(() => {
     void fetch("/api/profile")
@@ -45,6 +61,12 @@ export default function SettingsPage() {
         setName(json.data.user?.name || "");
         setAbout(json.data.profile?.about || "");
         setVisibility(json.data.profile?.visibility || "MEMBERS");
+        const trading = json.data.profile?.tradingPreferences;
+        setTradingStyle(trading?.style || "INTRADAY");
+        setMarketScope(trading?.marketScope || "INDIA");
+        setPreferredInstruments((trading?.preferredInstruments || ["NIFTY 50", "GOLD"]).join(", "));
+        setTradingTimezone(trading?.timezone || "Asia/Kolkata");
+        setTransitAlerts(Boolean(trading?.notifications?.transitAlerts));
       })
       .catch(() => setError("Failed to load settings"));
   }, []);
@@ -70,6 +92,17 @@ export default function SettingsPage() {
         about,
         visibility,
         headline: bundle?.profile?.headline,
+        tradingPreferences: {
+          enabled: tradingEnabled,
+          style: tradingStyle,
+          marketScope,
+          preferredInstruments: preferredInstruments
+            .split(",")
+            .map((instrument) => instrument.trim())
+            .filter(Boolean),
+          timezone: tradingTimezone,
+          notifications: { transitAlerts },
+        },
       }),
     });
     const json = await res.json();
@@ -91,7 +124,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="w-full max-w-none space-y-6">
       <div>
         <h1 className="font-display text-3xl">{t("pages.settingsTitle")}</h1>
         <p className="text-muted-foreground mt-2">Profile and privacy preferences.</p>
@@ -153,6 +186,102 @@ export default function SettingsPage() {
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Trading workspace</CardTitle>
+          <CardDescription>
+            Optional, calculation-only transit tools for exploring planetary motion over time.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <Label htmlFor="trading-mode">Enable Trading mode</Label>
+              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                Adds a dedicated transit desk with a time scrubber, planetary speed, direction,
+                nakshatra and pada. It does not provide financial signals or investment advice.
+              </p>
+            </div>
+            <Switch
+              id="trading-mode"
+              checked={tradingEnabled}
+              onCheckedChange={setTradingEnabled}
+              aria-label="Enable Trading mode"
+            />
+          </div>
+          {tradingEnabled ? (
+            <p className="text-xs text-emerald-700 dark:text-emerald-400">
+              Trading mode is enabled in the workspace switcher.
+            </p>
+          ) : null}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="trading-style">Trading style</Label>
+              <select
+                id="trading-style"
+                value={tradingStyle}
+                onChange={(event) => setTradingStyle(event.target.value)}
+                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+              >
+                <option value="INTRADAY">Intraday</option>
+                <option value="SWING">Swing</option>
+                <option value="POSITIONAL">Positional</option>
+                <option value="LONG_TERM">Long-term investing</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="market-scope">Market scope</Label>
+              <select
+                id="market-scope"
+                value={marketScope}
+                onChange={(event) => setMarketScope(event.target.value)}
+                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+              >
+                <option value="INDIA">India markets</option>
+                <option value="INTERNATIONAL">International markets</option>
+                <option value="BOTH">India + international</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="preferred-instruments">Preferred instruments</Label>
+              <Input
+                id="preferred-instruments"
+                value={preferredInstruments}
+                onChange={(event) => setPreferredInstruments(event.target.value)}
+                placeholder="NIFTY 50, GOLD, USDINR"
+              />
+              <p className="text-muted-foreground text-[11px]">Separate instruments with commas.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trading-timezone">Trading timezone</Label>
+              <Input
+                id="trading-timezone"
+                value={tradingTimezone}
+                onChange={(event) => setTradingTimezone(event.target.value)}
+                placeholder="Asia/Kolkata"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="transit-alerts">Transit calendar alerts</Label>
+            <Switch
+              id="transit-alerts"
+              checked={transitAlerts}
+              onCheckedChange={setTransitAlerts}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void save()}
+            disabled={loading || !bundle}
+          >
+            Save Trading preferences
+          </Button>
         </CardContent>
       </Card>
       <Card>

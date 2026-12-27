@@ -20,7 +20,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const t = useT();
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6 sm:gap-8 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]">
+    <div className="grid w-full max-w-none gap-6 sm:gap-8 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]">
       <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
         <p className="text-muted-foreground mb-3 text-[10px] font-semibold tracking-[0.16em] uppercase">
           {t("settings.title")}
