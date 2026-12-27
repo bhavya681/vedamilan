@@ -256,6 +256,7 @@ export function calculateSarvatobhadraRelationshipNotes(
     for (let nextIndex = index + 1; nextIndex < valid.length; nextIndex += 1) {
       const first = valid[index];
       const second = valid[nextIndex];
+      if (!first || !second) continue;
       const firstSignIndex = signIndexFromLongitude(first.longitude);
       const secondSignIndex = signIndexFromLongitude(second.longitude);
       const distance = (secondSignIndex - firstSignIndex + 12) % 12;

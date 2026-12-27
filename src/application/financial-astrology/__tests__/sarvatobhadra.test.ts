@@ -106,7 +106,7 @@ describe("Sarvatobhadra calculation primitives", () => {
   it("adds 6/8 and Trikona notes from sidereal sign relationships", () => {
     const notes = calculateSarvatobhadraRelationshipNotes([
       { planet: "Sun", longitude: 0 },
-      { planet: "Moon", longitude: 150 },
+      { planet: "Moon", longitude: 120 },
       { planet: "Mars", longitude: 210 },
     ]);
 
