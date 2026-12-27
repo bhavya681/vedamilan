@@ -41,9 +41,12 @@ export function isWorkspaceMode(value: unknown): value is WorkspaceMode {
 export function readTradingModeEnabled(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(TRADING_MODE_STORAGE_KEY) === "1";
+    const stored = window.localStorage.getItem(TRADING_MODE_STORAGE_KEY);
+    // Trading is available by default for new users. A saved "0" remains an
+    // explicit opt-out and must not be overwritten.
+    return stored === null ? true : stored === "1";
   } catch {
-    return false;
+    return true;
   }
 }
 

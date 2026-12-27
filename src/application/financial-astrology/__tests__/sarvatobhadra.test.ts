@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildSarvatobhadraAnalysis,
+  calculateSarvatobhadraRelationshipNotes,
   createSarvatobhadraGrid,
+  hasFixedGrahaDrishtiOnStar,
   nakshatraAtLongitude,
   nakshatraPada,
   sarvatobhadraPosition,
@@ -19,6 +21,30 @@ describe("Sarvatobhadra calculation primitives", () => {
     expect(nakshatras).toHaveLength(28);
     expect(new Set(nakshatras.map((cell) => cell.label)).size).toBe(28);
     expect(nakshatras.some((cell) => cell.label === "Abhijit")).toBe(true);
+    expect(
+      grid.filter((cell) => cell.row === 0 && cell.kind === "nakshatra").map((cell) => cell.label),
+    ).toEqual([
+      "Dhanishta",
+      "Shatabhisha",
+      "Purva Bhadrapada",
+      "Uttara Bhadrapada",
+      "Revati",
+      "Ashwini",
+      "Bharani",
+    ]);
+    expect(
+      grid
+        .filter((cell) => cell.column === 0 && cell.kind === "nakshatra")
+        .map((cell) => cell.label),
+    ).toEqual([
+      "Shravana",
+      "Abhijit",
+      "Uttara Ashadha",
+      "Purva Ashadha",
+      "Mula",
+      "Jyeshtha",
+      "Anuradha",
+    ]);
   });
 
   it("handles the Abhijit longitude window without changing the standard boundary before it", () => {
@@ -55,5 +81,40 @@ describe("Sarvatobhadra calculation primitives", () => {
     );
     expect(result.tithi).toEqual({ number: 2, group: "Bhadra" });
     expect(result.weekday).toEqual({ name: "Sunday", planet: "Sun" });
+  });
+
+  it("marks retrograde motion and a transparent Vedha affliction watch", () => {
+    const result = buildSarvatobhadraAnalysis(
+      [
+        { planet: "Mars", longitude: 293.5, speedLongitude: 0.52 },
+        { planet: "Saturn", longitude: 281, speedLongitude: -0.01, isRetrograde: false },
+      ],
+      new Date("2026-12-27T00:00:00.000Z"),
+    );
+    const saturn = result.placements.find((planet) => planet.planet === "Saturn");
+
+    expect(saturn?.retrograde).toBe(true);
+    expect(saturn?.afflictedBy).toContain("Mars");
+  });
+
+  it("applies the documented special fixed graha drishti houses", () => {
+    expect(hasFixedGrahaDrishtiOnStar({ planet: "Jupiter", longitude: 0 }, "Magha")).toBe(true);
+    expect(hasFixedGrahaDrishtiOnStar({ planet: "Saturn", longitude: 0 }, "Mrigashira")).toBe(true);
+    expect(hasFixedGrahaDrishtiOnStar({ planet: "Mars", longitude: 0 }, "Mrigashira")).toBe(false);
+  });
+
+  it("adds 6/8 and Trikona notes from sidereal sign relationships", () => {
+    const notes = calculateSarvatobhadraRelationshipNotes([
+      { planet: "Sun", longitude: 0 },
+      { planet: "Moon", longitude: 150 },
+      { planet: "Mars", longitude: 210 },
+    ]);
+
+    expect(notes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: "trikona", firstPlanet: "Sun", secondPlanet: "Moon" }),
+        expect.objectContaining({ type: "6/8", firstPlanet: "Sun", secondPlanet: "Mars" }),
+      ]),
+    );
   });
 });

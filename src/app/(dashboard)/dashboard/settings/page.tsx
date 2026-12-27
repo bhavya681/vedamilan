@@ -192,7 +192,8 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Trading workspace</CardTitle>
           <CardDescription>
-            Optional, calculation-only transit tools for exploring planetary motion over time.
+            Calculation-only transit tools for exploring planetary motion over time. Trading mode is
+            enabled by default for new users and can be turned off here.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

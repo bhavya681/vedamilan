@@ -173,7 +173,7 @@ export class ProfileService {
       const previousAstrology = (previous.astrology || {}) as Record<string, unknown>;
       const previousNotifications = (previous.notifications || {}) as Record<string, unknown>;
       payload.tradingPreferences = {
-        enabled: previous.enabled === true,
+        enabled: previous.enabled !== false,
         style: previous.style || "INTRADAY",
         marketScope: previous.marketScope || "INDIA",
         markets: Array.isArray(previous.markets) ? previous.markets : ["COMMODITIES"],

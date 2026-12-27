@@ -116,7 +116,7 @@ const profileSchema = new Schema(
     },
     /** Authenticated-user preferences for the optional market-research workspace. */
     tradingPreferences: {
-      enabled: { type: Boolean, default: false },
+      enabled: { type: Boolean, default: true },
       style: {
         type: String,
         enum: ["INTRADAY", "SWING", "POSITIONAL", "LONG_TERM"],

@@ -18,8 +18,12 @@ import {
 import {
   buildSarvatobhadraAnalysis,
   cellKey,
+  hasFixedGrahaDrishtiOnStar,
   NAKSHATRA_NAME_SYLLABLES,
+  sarvatobhadraPosition,
+  VEDHA_RESEARCH_EFFECTS,
   type SarvatobhadraAnalysis,
+  type SarvatobhadraNakshatra,
   type SarvatobhadraPlanetPlacement,
 } from "@/application/financial-astrology/sarvatobhadra";
 import {
@@ -81,12 +85,45 @@ function compactLabel(label: string) {
   return replacements[label] || label;
 }
 
+function planetGlyph(planet: string) {
+  const glyphs: Record<string, string> = {
+    Sun: "Su",
+    Moon: "Mo",
+    Mars: "Ma",
+    Mercury: "Me",
+    Jupiter: "Ju",
+    Venus: "Ve",
+    Saturn: "Sa",
+    Rahu: "Ra",
+    Ketu: "Ke",
+  };
+  return glyphs[planet] || planet.slice(0, 2);
+}
+
 function motionFor(placement: SarvatobhadraPlanetPlacement) {
   const speed = placement.speedLongitude ?? 0;
-  if (placement.isRetrograde || speed < -0.0001) return "Retrograde";
+  if (placement.retrograde) return "Retrograde";
   if (Math.abs(speed) < 0.0001) return "Stationary";
   return "Direct";
 }
+
+function formatPlanetSpeed(speed: number | undefined) {
+  if (speed == null || !Number.isFinite(speed)) return "Unavailable";
+  const sign = speed > 0 ? "+" : "";
+  const direction =
+    speed < -0.0001 ? "retrograde" : Math.abs(speed) < 0.0001 ? "stationary" : "direct";
+  return `${sign}${speed.toFixed(4)}°/day · ${direction}`;
+}
+
+type HighlightMode = "all" | "from" | "on" | "fixed" | "latta";
+
+const HIGHLIGHT_OPTIONS: Array<{ id: HighlightMode; label: string }> = [
+  { id: "all", label: "Highlight vedhas, aspects and lattas on this star" },
+  { id: "from", label: "Highlight aspects (vedhas) FROM this star" },
+  { id: "on", label: "Highlight aspects (vedhas) ON this box" },
+  { id: "fixed", label: "Highlight fixed graha drishti on this star" },
+  { id: "latta", label: "Highlight lattas on this star" },
+];
 
 function speedBandLabel(band: SpeedBand | null) {
   if (band === "very-fast") return "Very fast";
@@ -114,6 +151,8 @@ function RayLegend() {
         <i className="h-2.5 w-2.5 rounded-full bg-emerald-500 dark:bg-zinc-300" />
         Counter-clockwise ray
       </span>
+      <span className="text-muted-foreground">R = retrograde</span>
+      <span className="text-muted-foreground">A = Vedha affliction watch</span>
     </div>
   );
 }
@@ -121,20 +160,84 @@ function RayLegend() {
 function SarvatobhadraBoard({
   analysis,
   selectedPlanet,
+  selectedNakshatra,
+  onSelectNakshatra,
+  highlightMode,
+  onHighlightModeChange,
 }: {
   analysis: SarvatobhadraAnalysis;
   selectedPlanet: string | null;
+  selectedNakshatra: string | null;
+  onSelectNakshatra: (nakshatra: string, planet?: string) => void;
+  highlightMode: HighlightMode;
+  onHighlightModeChange: (mode: HighlightMode) => void;
 }) {
   const selected = analysis.placements.find((placement) => placement.planet === selectedPlanet);
   const rayKinds = useMemo(() => {
+    const targetNakshatra = selectedNakshatra as SarvatobhadraNakshatra | null;
+    const targetCoordinate = targetNakshatra
+      ? sarvatobhadraPosition(targetNakshatra)
+      : analysis.placements.find((placement) => placement.planet === selectedPlanet)?.origin;
+    const targetPlacements = targetCoordinate
+      ? analysis.placements.filter(
+          (placement) => cellKey(placement.origin) === cellKey(targetCoordinate),
+        )
+      : [];
+    const incomingPlacements = targetCoordinate
+      ? analysis.placements.filter(
+          (placement) =>
+            !targetPlacements.includes(placement) &&
+            placement.rays.some((ray) =>
+              ray.cells.some((cell) => cellKey(cell) === cellKey(targetCoordinate)),
+            ),
+        )
+      : [];
+    const fixedDrishtiPlacements = targetNakshatra
+      ? analysis.placements.filter((placement) =>
+          hasFixedGrahaDrishtiOnStar(placement, targetNakshatra),
+        )
+      : [];
+    const lattaPlacements = incomingPlacements.filter((placement) =>
+      targetPlacements.some((target) => target.afflictedBy.includes(placement.planet)),
+    );
+    const highlightPlacements =
+      highlightMode === "from"
+        ? targetPlacements.length
+          ? targetPlacements
+          : analysis.placements.find((placement) => placement.planet === selectedPlanet)
+            ? [analysis.placements.find((placement) => placement.planet === selectedPlanet)!]
+            : []
+        : highlightMode === "on"
+          ? incomingPlacements
+          : highlightMode === "fixed"
+            ? fixedDrishtiPlacements
+            : highlightMode === "latta"
+              ? lattaPlacements
+              : [
+                  ...new Map(
+                    [...targetPlacements, ...incomingPlacements].map((item) => [item.planet, item]),
+                  ).values(),
+                ];
     const map = new Map<string, string>();
-    selected?.rays.forEach((ray) => {
-      ray.cells.forEach((coordinate) => {
-        if (!map.has(cellKey(coordinate))) map.set(cellKey(coordinate), ray.kind);
+    highlightPlacements.forEach((placement) => {
+      placement.rays.forEach((ray) => {
+        ray.cells.forEach((coordinate) => {
+          if (!map.has(cellKey(coordinate))) map.set(cellKey(coordinate), ray.kind);
+        });
       });
     });
     return map;
-  }, [selected]);
+  }, [analysis, highlightMode, selectedNakshatra, selectedPlanet]);
+  const placementsByCell = useMemo(() => {
+    const map = new Map<string, SarvatobhadraPlanetPlacement[]>();
+    analysis.placements.forEach((placement) => {
+      const placementKey = cellKey(placement.origin);
+      const current = map.get(placementKey) ?? [];
+      current.push(placement);
+      map.set(placementKey, current);
+    });
+    return map;
+  }, [analysis.placements]);
 
   return (
     <div className="space-y-4">
@@ -142,14 +245,34 @@ function SarvatobhadraBoard({
         <div className="grid aspect-square grid-cols-9 grid-rows-9 overflow-hidden rounded-xl border border-black/20 dark:border-zinc-800">
           {analysis.grid.map((cell) => {
             const cellRay = rayKinds.get(cellKey(cell));
+            const cellPlanets = placementsByCell.get(cellKey(cell)) ?? [];
             const origin =
               selected?.origin.row === cell.row && selected.origin.column === cell.column;
             const isActiveTithi = cell.kind === "tithi" && cell.group === analysis.tithi?.group;
             const isActiveWeekday =
               cell.kind === "weekday" && cell.group === analysis.weekday.planet;
+            const isSelectedNakshatra =
+              cell.kind === "nakshatra" && cell.label === selectedNakshatra;
             return (
               <div
                 key={cellKey(cell)}
+                role={cell.kind === "nakshatra" ? "button" : undefined}
+                tabIndex={cell.kind === "nakshatra" ? 0 : undefined}
+                onClick={
+                  cell.kind === "nakshatra"
+                    ? () => onSelectNakshatra(cell.label, cellPlanets[0]?.planet)
+                    : undefined
+                }
+                onKeyDown={
+                  cell.kind === "nakshatra"
+                    ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelectNakshatra(cell.label, cellPlanets[0]?.planet);
+                        }
+                      }
+                    : undefined
+                }
                 className={cn(
                   "relative flex min-w-0 items-center justify-center border-[0.5px] border-black/15 p-0.5 text-center text-[7px] leading-tight text-slate-700 transition-colors sm:text-[10px] dark:border-white/10 dark:text-slate-300",
                   cell.kind === "nakshatra" && "bg-lime-50/80 font-medium dark:bg-black",
@@ -169,10 +292,31 @@ function SarvatobhadraBoard({
                     "bg-gold/85 ring-gold text-slate-950 ring-2 ring-inset dark:bg-white dark:text-black dark:ring-white",
                   isActiveTithi && "ring-2 ring-fuchsia-500 ring-inset dark:ring-zinc-300",
                   isActiveWeekday && "ring-2 ring-amber-500 ring-inset dark:ring-zinc-300",
+                  isSelectedNakshatra &&
+                    "z-20 cursor-pointer ring-2 ring-sky-500 ring-inset dark:ring-zinc-200",
+                  cell.kind === "nakshatra" &&
+                    "cursor-pointer hover:bg-sky-100/80 dark:hover:bg-zinc-900",
                 )}
-                title={`${cell.label}${cell.kind === "nakshatra" ? " · Nakshatra" : ""}`}
+                title={`${cell.label}${cell.kind === "nakshatra" ? " · Nakshatra" : ""}${cellPlanets.length ? ` · ${cellPlanets.map((placement) => `${placement.planet}: ${formatPlanetSpeed(placement.speedLongitude)}`).join(", ")}` : ""}`}
               >
                 <span className="max-w-full truncate">{compactLabel(cell.label)}</span>
+                {cellPlanets.length ? (
+                  <span className="font-display absolute inset-x-0 bottom-0 z-10 flex flex-wrap justify-center gap-0.5 px-0.5 text-[13px] leading-none font-semibold text-rose-600 drop-shadow-sm sm:text-[22px] dark:text-white">
+                    {cellPlanets.map((placement) => (
+                      <span
+                        key={placement.planet}
+                        title={`${placement.planet} · ${placement.nakshatra}`}
+                        className="rounded-sm bg-white/45 px-0.5 dark:bg-black/60"
+                      >
+                        {planetGlyph(placement.planet)}
+                        <sup className="ml-0.5 text-[7px] font-bold sm:text-[9px]">
+                          {placement.retrograde ? "R" : ""}
+                          {placement.afflictedBy.length ? "A" : ""}
+                        </sup>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
                 {origin ? (
                   <span className="absolute top-0.5 right-0.5 rounded-full bg-slate-950 px-1 text-[6px] font-semibold text-white sm:text-[8px]">
                     {selected.planet.slice(0, 2)}
@@ -183,12 +327,35 @@ function SarvatobhadraBoard({
           })}
         </div>
       </div>
+      {selectedNakshatra ? (
+        <div className="border-border/60 bg-background rounded-xl border p-2.5 shadow-sm">
+          <p className="text-muted-foreground px-2 pb-1.5 text-[10px] font-semibold tracking-wide uppercase">
+            Highlight on {selectedNakshatra}
+          </p>
+          <div className="grid gap-1">
+            {HIGHLIGHT_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => onHighlightModeChange(option.id)}
+                className={cn(
+                  "hover:bg-muted/60 cursor-pointer rounded-lg px-2 py-2 text-left text-xs transition-colors",
+                  highlightMode === option.id && "bg-muted font-semibold",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <RayLegend />
       <p className="text-muted-foreground text-[11px] leading-relaxed">
         The selected planet is placed in its calculated 28-star Nakshatra cell. The three
         highlighted paths are the board&apos;s explicit geometric front and diagonal rays;
         traditional directional interpretation varies by lineage and is intentionally not converted
-        into a trade signal.
+        into a trade signal. A is a research-only Vedha affliction watch from Mars, Saturn, Rahu or
+        Ketu rays; it is not a guaranteed affliction judgment.
       </p>
     </div>
   );
@@ -197,15 +364,23 @@ function SarvatobhadraBoard({
 function TradingReferenceCharts({
   analysis,
   selectedPlanet,
+  selectedNakshatra,
 }: {
   analysis: SarvatobhadraAnalysis;
   selectedPlanet: string | null;
+  selectedNakshatra: string | null;
 }) {
   const selected = analysis.placements.find((placement) => placement.planet === selectedPlanet);
+  const reflectedPlanets = selectedNakshatra
+    ? analysis.placements.filter((placement) => placement.nakshatra === selectedNakshatra)
+    : [];
+  const contextNakshatra = selected?.nakshatra ?? selectedNakshatra;
   const selectedBand = selected
     ? classifyPlanetSpeed(selected.planet, selected.speedLongitude ?? 0)
     : null;
-  const selectedSyllables = selected ? NAKSHATRA_NAME_SYLLABLES[selected.nakshatra] : undefined;
+  const selectedSyllables = contextNakshatra
+    ? NAKSHATRA_NAME_SYLLABLES[contextNakshatra as keyof typeof NAKSHATRA_NAME_SYLLABLES]
+    : undefined;
 
   return (
     <GlassCard className="space-y-4 p-4 sm:p-5">
@@ -273,13 +448,25 @@ function TradingReferenceCharts({
         <div className="border-border/60 bg-muted/15 rounded-xl border p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-display text-base">Selected chart context</h3>
-            <Badge variant="secondary">{selected ? selected.planet : "—"}</Badge>
+            <Badge variant="secondary">{selected?.planet || contextNakshatra || "—"}</Badge>
           </div>
           {selected ? (
             <div className="mt-3 space-y-3 text-xs">
               <div className="border-border/50 flex items-center justify-between rounded-lg border p-2.5">
                 <span className="text-muted-foreground">Motion band</span>
                 <span className="font-medium">{speedBandLabel(selectedBand)}</span>
+              </div>
+              <div className="border-border/50 flex items-center justify-between rounded-lg border p-2.5">
+                <span className="text-muted-foreground">Calculated speed</span>
+                <span className="text-right font-medium">
+                  {formatPlanetSpeed(selected.speedLongitude)}
+                  <span className="text-muted-foreground block text-[10px] font-normal">
+                    {Math.abs(selected.speedLongitude ?? 0) * 60 < 0.01
+                      ? "0.00"
+                      : (Math.abs(selected.speedLongitude ?? 0) * 60).toFixed(2)}{" "}
+                    arcmin/day
+                  </span>
+                </span>
               </div>
               <div className="border-border/50 flex items-center justify-between rounded-lg border p-2.5">
                 <span className="text-muted-foreground">Nakshatra</span>
@@ -301,10 +488,34 @@ function TradingReferenceCharts({
                 </div>
               </div>
             </div>
+          ) : selectedNakshatra ? (
+            <div className="mt-3 space-y-3 text-xs">
+              <div className="border-border/50 rounded-lg border p-2.5">
+                <p className="font-medium">{selectedNakshatra}</p>
+                <p className="text-muted-foreground mt-1 leading-relaxed">
+                  {reflectedPlanets.length
+                    ? `Current transit occupant${reflectedPlanets.length > 1 ? "s" : ""}: ${reflectedPlanets.map((placement) => placement.planet).join(", ")}.`
+                    : "No current transit planet occupies this Nakshatra cell."}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground mb-1.5">Name syllables</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(selectedSyllables ?? []).map((syllable) => (
+                    <span
+                      key={syllable}
+                      className="bg-background border-border/60 rounded-md border px-2 py-1 font-medium"
+                    >
+                      {syllable}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           ) : (
             <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
-              Select a planet above to compare its live motion with the reference table and view the
-              corresponding Nakshatra syllables.
+              Click any Nakshatra cell to see its reflection, current transit occupant and name
+              syllables.
             </p>
           )}
         </div>
@@ -318,6 +529,104 @@ function TradingReferenceCharts({
   );
 }
 
+function AfflictionNotes({ analysis }: { analysis: SarvatobhadraAnalysis }) {
+  const affected = analysis.placements.filter((placement) => placement.afflictedBy.length > 0);
+
+  return (
+    <GlassCard className="space-y-4 p-4 sm:p-5">
+      <div>
+        <p className="text-muted-foreground text-[11px] font-medium tracking-[0.16em] uppercase">
+          Vedha research notes
+        </p>
+        <h2 className="font-display mt-1 text-xl">Afflicted planets and possible effects</h2>
+        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+          This explains which watch planet reaches each affected Nakshatra cell. It is a traditional
+          research lens, not a guaranteed market or life-event prediction.
+        </p>
+      </div>
+      {affected.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {affected.map((placement) => (
+            <div
+              key={placement.planet}
+              className="border-border/60 bg-muted/15 rounded-xl border p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold">{placement.planet}</p>
+                  <p className="text-muted-foreground text-[11px]">
+                    {placement.nakshatra} · Pada {placement.pada}
+                  </p>
+                </div>
+                <Badge variant="outline">A · Affliction watch</Badge>
+              </div>
+              <div className="mt-3 space-y-2">
+                {placement.afflictedBy.map((source) => (
+                  <div key={source} className="border-border/50 rounded-lg border p-2.5">
+                    <p className="text-xs font-semibold">Afflicted by {source}</p>
+                    <p className="text-muted-foreground mt-1 text-[11px] leading-relaxed">
+                      {VEDHA_RESEARCH_EFFECTS[source] ||
+                        "Review the source planet's traditional Vedha significance and confirm the lineage used."}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="border-border/60 text-muted-foreground rounded-xl border border-dashed p-4 text-xs">
+          No Mars, Saturn, Rahu or Ketu Vedha affliction watch is active for the selected time.
+        </p>
+      )}
+    </GlassCard>
+  );
+}
+
+function RelationshipNotes({ analysis }: { analysis: SarvatobhadraAnalysis }) {
+  return (
+    <GlassCard className="space-y-3 p-4 sm:p-5">
+      <div>
+        <p className="text-muted-foreground text-[11px] font-medium tracking-[0.16em] uppercase">
+          Transit relationship notes
+        </p>
+        <h2 className="font-display mt-1 text-xl">6/8 and Trikona relationships</h2>
+        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+          These notes compare the sidereal signs occupied by the calculated transit planets. They
+          are observation context, not a directional trade signal.
+        </p>
+      </div>
+      {analysis.relationshipNotes.length ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {analysis.relationshipNotes.map((note) => (
+            <div
+              key={`${note.type}-${note.firstPlanet}-${note.secondPlanet}`}
+              className="border-border/60 bg-muted/15 rounded-xl border p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="outline">
+                  {note.type === "6/8" ? "6/8 · Shadashtaka" : "5/9 · Trikona"}
+                </Badge>
+                <span className="text-muted-foreground text-[10px]">
+                  {note.firstPlanet} · {note.secondPlanet}
+                </span>
+              </div>
+              <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                {note.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="border-border/60 text-muted-foreground rounded-xl border border-dashed p-4 text-xs">
+          No 6/8 or Trikona sign relationship is present among the current calculated transit
+          planets.
+        </p>
+      )}
+    </GlassCard>
+  );
+}
+
 export default function SarvatobhadraPage() {
   const { tradingEnabled } = useWorkspaceMode();
   const [date, setDate] = useState(() => new Date());
@@ -325,6 +634,9 @@ export default function SarvatobhadraPage() {
   const [data, setData] = useState<TransitPayload | null>(null);
   const [analysis, setAnalysis] = useState<SarvatobhadraAnalysis | null>(null);
   const [selectedPlanet, setSelectedPlanet] = useState<string | null>(null);
+  const [selectedNakshatra, setSelectedNakshatra] = useState<string | null>(null);
+  const [highlightMode, setHighlightMode] = useState<HighlightMode>("all");
+  const selectedPlanetRef = useRef<string | null>(null);
   const [stepMinutes, setStepMinutes] = useState(60);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -350,10 +662,20 @@ export default function SarvatobhadraPage() {
         const nextAnalysis = buildSarvatobhadraAnalysis(payload.planets, date);
         setData(payload);
         setAnalysis(nextAnalysis);
-        setSelectedPlanet((current) =>
-          current && nextAnalysis.placements.some((placement) => placement.planet === current)
-            ? current
-            : nextAnalysis.placements[0]?.planet || null,
+        const currentPlanet = selectedPlanetRef.current;
+        const nextPlanet =
+          currentPlanet &&
+          nextAnalysis.placements.some((placement) => placement.planet === currentPlanet)
+            ? currentPlanet
+            : nextAnalysis.placements[0]?.planet || null;
+        const nextPlacement = nextAnalysis.placements.find(
+          (placement) => placement.planet === nextPlanet,
+        );
+        setSelectedPlanet(nextPlanet);
+        setSelectedNakshatra((current) =>
+          currentPlanet
+            ? nextPlacement?.nakshatra || null
+            : current || nextPlacement?.nakshatra || null,
         );
       })
       .catch((caught) => {
@@ -365,6 +687,10 @@ export default function SarvatobhadraPage() {
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, [date, tradingEnabled]);
+
+  useEffect(() => {
+    selectedPlanetRef.current = selectedPlanet;
+  }, [selectedPlanet]);
 
   useEffect(() => {
     if (!playing || !tradingEnabled) return;
@@ -395,6 +721,19 @@ export default function SarvatobhadraPage() {
   function moveBy(minutes: number) {
     setPlaying(false);
     setDate((current) => new Date(current.getTime() + minutes * 60_000));
+  }
+
+  function selectNakshatra(nakshatra: string, planet?: string) {
+    setSelectedNakshatra(nakshatra);
+    setSelectedPlanet(planet || null);
+    setHighlightMode("all");
+  }
+
+  function selectPlanet(planet: string) {
+    const placement = analysis?.placements.find((item) => item.planet === planet);
+    setSelectedPlanet(planet);
+    setSelectedNakshatra(placement?.nakshatra || null);
+    setHighlightMode("all");
   }
 
   if (!tradingEnabled) {
@@ -530,7 +869,14 @@ export default function SarvatobhadraPage() {
                 </div>
                 <Badge variant="secondary">28 Nakshatras · Abhijit included</Badge>
               </div>
-              <SarvatobhadraBoard analysis={analysis} selectedPlanet={selectedPlanet} />
+              <SarvatobhadraBoard
+                analysis={analysis}
+                selectedPlanet={selectedPlanet}
+                selectedNakshatra={selectedNakshatra}
+                onSelectNakshatra={selectNakshatra}
+                highlightMode={highlightMode}
+                onHighlightModeChange={setHighlightMode}
+              />
             </GlassCard>
 
             <div className="min-w-0 space-y-5">
@@ -547,7 +893,7 @@ export default function SarvatobhadraPage() {
                     <button
                       type="button"
                       key={placement.planet}
-                      onClick={() => setSelectedPlanet(placement.planet)}
+                      onClick={() => selectPlanet(placement.planet)}
                       className={cn(
                         "border-border/60 hover:bg-muted/40 flex items-center justify-between rounded-xl border p-3 text-left transition-colors",
                         selectedPlanet === placement.planet &&
@@ -564,12 +910,29 @@ export default function SarvatobhadraPage() {
                       </span>
                       <span className="ml-2 shrink-0 text-right text-[10px]">
                         <span className="block font-semibold">{motionFor(placement)}</span>
+                        <span className="text-muted-foreground block text-[10px]">
+                          {formatPlanetSpeed(placement.speedLongitude)}
+                        </span>
                         <span className="text-muted-foreground">
                           {speedBandLabel(
                             classifyPlanetSpeed(placement.planet, placement.speedLongitude ?? 0),
                           )}{" "}
                           · Ruler / deity: {placement.nakshatraLord}
                         </span>
+                        {placement.retrograde || placement.afflictedBy.length ? (
+                          <span className="mt-1 flex justify-end gap-1">
+                            {placement.retrograde ? (
+                              <Badge variant="outline" className="px-1 py-0 text-[9px]">
+                                R · Retrograde
+                              </Badge>
+                            ) : null}
+                            {placement.afflictedBy.length ? (
+                              <Badge variant="outline" className="px-1 py-0 text-[9px]">
+                                A · {placement.afflictedBy.join(", ")}
+                              </Badge>
+                            ) : null}
+                          </span>
+                        ) : null}
                       </span>
                     </button>
                   ))}
@@ -599,7 +962,13 @@ export default function SarvatobhadraPage() {
               </GlassCard>
             </div>
           </div>
-          <TradingReferenceCharts analysis={analysis} selectedPlanet={selectedPlanet} />
+          <TradingReferenceCharts
+            analysis={analysis}
+            selectedPlanet={selectedPlanet}
+            selectedNakshatra={selectedNakshatra}
+          />
+          <RelationshipNotes analysis={analysis} />
+          <AfflictionNotes analysis={analysis} />
         </>
       ) : null}
 

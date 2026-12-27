@@ -142,13 +142,18 @@ SARVATOBHADRA_NAKSHATRAS.slice(0, 7).forEach((name, index) => {
 SARVATOBHADRA_NAKSHATRAS.slice(7, 14).forEach((name, index) => {
   OUTER_POSITIONS[name] = [index + 1, 8];
 });
-// The lower edge is read from west to east in the traditional board.
-SARVATOBHADRA_NAKSHATRAS.slice(14, 21).forEach((name, index) => {
-  OUTER_POSITIONS[name] = [8, index + 1];
-});
-SARVATOBHADRA_NAKSHATRAS.slice(21, 28).forEach((name, index) => {
-  OUTER_POSITIONS[name] = [index + 1, 0];
-});
+// Match the conventional board reading order: Vishakha → Magha on the lower edge.
+SARVATOBHADRA_NAKSHATRAS.slice(14, 21)
+  .reverse()
+  .forEach((name, index) => {
+    OUTER_POSITIONS[name] = [8, index + 1];
+  });
+// The left edge reads Shravana → Anuradha from top to bottom.
+SARVATOBHADRA_NAKSHATRAS.slice(21, 28)
+  .reverse()
+  .forEach((name, index) => {
+    OUTER_POSITIONS[name] = [index + 1, 0];
+  });
 
 export type SarvatobhadraCellKind =
   "nakshatra" | "rashi" | "tithi" | "weekday" | "vowel" | "letter" | "corner" | "empty";
@@ -184,13 +189,123 @@ export type SarvatobhadraPlanetPlacement = SarvatobhadraPlanetInput & {
   nakshatraLord: string;
   origin: SarvatobhadraCoordinate;
   rays: SarvatobhadraRay[];
+  retrograde: boolean;
+  afflictedBy: string[];
 };
+
+const GRAHA_DRISHTI_HOUSES: Record<string, number[]> = {
+  Mars: [4, 7, 8],
+  Jupiter: [5, 7, 9],
+  Saturn: [3, 7, 10],
+};
+
+function signIndexFromLongitude(longitude: number) {
+  return Math.floor(normaliseLongitude(longitude) / 30);
+}
+
+function representativeLongitudeForNakshatra(nakshatra: SarvatobhadraNakshatra) {
+  if (nakshatra === "Abhijit") return 278.7778;
+  if (nakshatra === "Uttara Ashadha") return 271.6667;
+  if (nakshatra === "Shravana") return 287.5556;
+  const index = STANDARD_NAKSHATRAS.indexOf(nakshatra as (typeof STANDARD_NAKSHATRAS)[number]);
+  return index < 0 ? 0 : index * (360 / 27) + 180 / 27;
+}
+
+/** Returns whether a planet's fixed graha-drishti reaches the selected star's sign. */
+export function hasFixedGrahaDrishtiOnStar(
+  planet: SarvatobhadraPlanetInput,
+  targetNakshatra: SarvatobhadraNakshatra,
+) {
+  const sourceSign = signIndexFromLongitude(planet.longitude);
+  const targetSign = signIndexFromLongitude(representativeLongitudeForNakshatra(targetNakshatra));
+  const houseDistance = ((targetSign - sourceSign + 12) % 12) + 1;
+  const aspectHouses = GRAHA_DRISHTI_HOUSES[planet.planet] ?? [7];
+  return aspectHouses.includes(houseDistance);
+}
+
+const SIDEREAL_SIGNS = [
+  "Aries",
+  "Taurus",
+  "Gemini",
+  "Cancer",
+  "Leo",
+  "Virgo",
+  "Libra",
+  "Scorpio",
+  "Sagittarius",
+  "Capricorn",
+  "Aquarius",
+  "Pisces",
+] as const;
+
+export type SarvatobhadraRelationshipNote = {
+  type: "6/8" | "trikona";
+  firstPlanet: string;
+  secondPlanet: string;
+  firstSign: string;
+  secondSign: string;
+  description: string;
+};
+
+export function calculateSarvatobhadraRelationshipNotes(
+  planets: SarvatobhadraPlanetInput[],
+): SarvatobhadraRelationshipNote[] {
+  const notes: SarvatobhadraRelationshipNote[] = [];
+  const valid = planets.filter((planet) => Number.isFinite(planet.longitude));
+  for (let index = 0; index < valid.length; index += 1) {
+    for (let nextIndex = index + 1; nextIndex < valid.length; nextIndex += 1) {
+      const first = valid[index];
+      const second = valid[nextIndex];
+      const firstSignIndex = signIndexFromLongitude(first.longitude);
+      const secondSignIndex = signIndexFromLongitude(second.longitude);
+      const distance = (secondSignIndex - firstSignIndex + 12) % 12;
+      const reverseDistance = (firstSignIndex - secondSignIndex + 12) % 12;
+      const type =
+        distance === 5 || reverseDistance === 5 || distance === 7 || reverseDistance === 7
+          ? "6/8"
+          : distance === 4 || reverseDistance === 4 || distance === 8 || reverseDistance === 8
+            ? "trikona"
+            : null;
+      if (!type) continue;
+      const firstSign = SIDEREAL_SIGNS[firstSignIndex] ?? "Unknown";
+      const secondSign = SIDEREAL_SIGNS[secondSignIndex] ?? "Unknown";
+      notes.push({
+        type,
+        firstPlanet: first.planet,
+        secondPlanet: second.planet,
+        firstSign,
+        secondSign,
+        description:
+          type === "6/8"
+            ? `${first.planet} in ${firstSign} and ${second.planet} in ${secondSign} form a 6/8 sign relationship.`
+            : `${first.planet} in ${firstSign} and ${second.planet} in ${secondSign} form a 5/9 trine relationship.`,
+      });
+    }
+  }
+  return notes;
+}
 
 export type SarvatobhadraAnalysis = {
   grid: SarvatobhadraCell[];
   placements: SarvatobhadraPlanetPlacement[];
+  relationshipNotes: SarvatobhadraRelationshipNote[];
   tithi: { number: number; group: string } | null;
   weekday: { name: string; planet: string };
+};
+
+/** Traditional malefic bodies used only for a transparent Vedha watch marker. */
+const VEDHA_WATCH_PLANETS = new Set(["Mars", "Saturn", "Rahu", "Ketu"]);
+
+/**
+ * Traditional research-language notes for the Vedha watch marker. These are
+ * intentionally qualitative and must not be shown as guaranteed price effects.
+ */
+export const VEDHA_RESEARCH_EFFECTS: Record<string, string> = {
+  Mars: "Heat and urgency: a practitioner may review impulsive reactions, conflict, sharp movement or increased activity.",
+  Saturn:
+    "Pressure and delay: a practitioner may review constraint, slower progress, prolonged uncertainty or defensive risk controls.",
+  Rahu: "Amplification and noise: a practitioner may review unusual, exaggerated, confusing or erratic conditions and verify the data.",
+  Ketu: "Disconnection and reversal: a practitioner may review gaps, sudden separation or an abrupt change in continuity.",
 };
 
 const RASHI_CELLS: Array<[string, [number, number]]> = [
@@ -357,10 +472,10 @@ export function createSarvatobhadraGrid(): SarvatobhadraCell[] {
   });
 
   [
-    ["North", [0, 0]],
-    ["East", [0, 8]],
-    ["South", [8, 8]],
-    ["West", [8, 0]],
+    ["ī", [0, 0]],
+    ["a", [0, 8]],
+    ["ā", [8, 8]],
+    ["i", [8, 0]],
   ].forEach(([label, position]) => {
     const [row, column] = position as [number, number];
     cells.set(key(row, column), { row, column, label: label as string, kind: "corner" });
@@ -415,13 +530,14 @@ export function buildSarvatobhadraAnalysis(
   planets: SarvatobhadraPlanetInput[],
   date: Date,
 ): SarvatobhadraAnalysis {
-  const placements = planets
+  const basePlacements = planets
     .filter((planet) => Number.isFinite(planet.longitude))
     .map((planet) => {
       const nakshatra = nakshatraAtLongitude(planet.longitude);
       const origin = sarvatobhadraPosition(nakshatra);
       return {
         ...planet,
+        retrograde: Boolean(planet.isRetrograde || (planet.speedLongitude ?? 0) < -0.0001),
         nakshatra,
         pada: nakshatraPada(planet.longitude),
         nakshatraLord: sarvatobhadraNakshatraLord(nakshatra),
@@ -429,11 +545,23 @@ export function buildSarvatobhadraAnalysis(
         rays: sarvatobhadraRays(origin),
       };
     });
+  const placements = basePlacements.map((target) => ({
+    ...target,
+    afflictedBy: basePlacements
+      .filter((source) => source.planet !== target.planet && VEDHA_WATCH_PLANETS.has(source.planet))
+      .filter((source) =>
+        source.rays.some((ray) =>
+          ray.cells.some((cell) => cellKey(cell) === cellKey(target.origin)),
+        ),
+      )
+      .map((source) => source.planet),
+  }));
   const sun = planets.find((planet) => planet.planet.toLowerCase() === "sun");
   const moon = planets.find((planet) => planet.planet.toLowerCase() === "moon");
   return {
     grid: createSarvatobhadraGrid(),
     placements,
+    relationshipNotes: calculateSarvatobhadraRelationshipNotes(planets),
     tithi: sun && moon ? tithiFromLongitudes(sun.longitude, moon.longitude) : null,
     weekday: weekdayForDate(date),
   };
