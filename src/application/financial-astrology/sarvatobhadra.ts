@@ -244,6 +244,10 @@ export type SarvatobhadraRelationshipNote = {
   secondPlanet: string;
   firstSign: string;
   secondSign: string;
+  /** Whole-sign house distance from firstPlanet to secondPlanet. */
+  firstToSecondHouse: 5 | 6 | 8 | 9;
+  /** Whole-sign house distance from secondPlanet to firstPlanet. */
+  secondToFirstHouse: 5 | 6 | 8 | 9;
   description: string;
 };
 
@@ -272,12 +276,17 @@ export function calculateSarvatobhadraRelationshipNotes(
       if (!type) continue;
       const firstSign = SIDEREAL_SIGNS[firstSignIndex] ?? "Unknown";
       const secondSign = SIDEREAL_SIGNS[secondSignIndex] ?? "Unknown";
+      const firstToSecondHouse = type === "6/8" ? (distance === 5 ? 6 : 8) : distance === 4 ? 5 : 9;
+      const secondToFirstHouse =
+        type === "6/8" ? (reverseDistance === 5 ? 6 : 8) : reverseDistance === 4 ? 5 : 9;
       notes.push({
         type,
         firstPlanet,
         secondPlanet,
         firstSign,
         secondSign,
+        firstToSecondHouse,
+        secondToFirstHouse,
         description:
           type === "6/8"
             ? `${firstPlanet} in ${firstSign} and ${secondPlanet} in ${secondSign} form a 6/8 sign relationship.`

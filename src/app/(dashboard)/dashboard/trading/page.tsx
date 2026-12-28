@@ -24,6 +24,7 @@ import { routes } from "@/lib/constants/routes";
 import {
   isNorthChart,
   NorthIndianKundli,
+  type KundliRelationshipArrow,
   type NorthChartData,
 } from "@/features/horoscope/components/kundli-charts";
 import { cn } from "@/lib/utils/cn";
@@ -153,6 +154,7 @@ export default function TradingPage() {
   const [data, setData] = useState<TradingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedPlanet, setSelectedPlanet] = useState<string | null>(null);
 
   const fetchTransit = useCallback(async (at: Date, signal?: AbortSignal) => {
     setLoading(true);
@@ -245,14 +247,40 @@ export default function TradingPage() {
         : [],
     [data],
   );
-  const shadashtakaPlanets = useMemo(
+  const shadashtakaPartners = useMemo(() => {
+    const partners = new Map<string, string[]>();
+    for (const note of relationshipNotes) {
+      if (note.type !== "6/8") continue;
+      const firstPartners = partners.get(note.firstPlanet) ?? [];
+      const secondPartners = partners.get(note.secondPlanet) ?? [];
+      if (!firstPartners.includes(note.secondPlanet)) firstPartners.push(note.secondPlanet);
+      if (!secondPartners.includes(note.firstPlanet)) secondPartners.push(note.firstPlanet);
+      partners.set(note.firstPlanet, firstPartners);
+      partners.set(note.secondPlanet, secondPartners);
+    }
+    return partners;
+  }, [relationshipNotes]);
+  const relationshipArrows = useMemo<KundliRelationshipArrow[]>(
     () =>
-      new Set(
-        relationshipNotes
-          .filter((note) => note.type === "6/8")
-          .flatMap((note) => [note.firstPlanet, note.secondPlanet]),
-      ),
+      relationshipNotes
+        .filter((note) => note.type === "6/8")
+        .map((note) => ({
+          type: note.type,
+          firstPlanet: note.firstPlanet,
+          secondPlanet: note.secondPlanet,
+          firstToSecondHouse: note.firstToSecondHouse,
+          secondToFirstHouse: note.secondToFirstHouse,
+        })),
     [relationshipNotes],
+  );
+  const selectedRelationshipNotes = useMemo(
+    () =>
+      relationshipNotes.filter(
+        (note) =>
+          note.type === "6/8" &&
+          (note.firstPlanet === selectedPlanet || note.secondPlanet === selectedPlanet),
+      ),
+    [relationshipNotes, selectedPlanet],
   );
 
   function moveBy(minutes: number) {
@@ -542,13 +570,58 @@ export default function TradingPage() {
               </div>
               {data.chartNorth ? (
                 <div className="border-border/60 bg-muted/20 flex justify-center overflow-hidden rounded-xl border p-3 sm:p-4">
-                  <NorthIndianKundli chart={data.chartNorth} />
+                  <NorthIndianKundli
+                    chart={data.chartNorth}
+                    relationshipArrows={relationshipArrows}
+                    selectedPlanet={selectedPlanet}
+                    onPlanetSelect={setSelectedPlanet}
+                  />
                 </div>
               ) : (
                 <div className="border-border/60 text-muted-foreground rounded-xl border border-dashed p-8 text-center text-xs">
                   Transit chart unavailable for this timestamp.
                 </div>
               )}
+              <div className="border-border/50 bg-muted/10 rounded-xl border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+                    6/8 Shadashtaka
+                  </Badge>
+                  <span className="text-muted-foreground text-[11px]">
+                    Tap a planet in the chart or table to trace its relationship arrow.
+                  </span>
+                </div>
+                {selectedPlanet ? (
+                  selectedRelationshipNotes.length ? (
+                    <div className="mt-2 space-y-1.5 text-xs">
+                      {selectedRelationshipNotes.map((note) => {
+                        const selectedIsFirst = note.firstPlanet === selectedPlanet;
+                        const partner = selectedIsFirst ? note.secondPlanet : note.firstPlanet;
+                        const distance = selectedIsFirst
+                          ? note.firstToSecondHouse
+                          : note.secondToFirstHouse;
+                        return (
+                          <p
+                            key={`${note.firstPlanet}-${note.secondPlanet}`}
+                            className="text-rose-700 dark:text-rose-300"
+                          >
+                            {selectedPlanet} → {partner}: {distance}th from the selected planet (
+                            {selectedIsFirst ? note.secondSign : note.firstSign})
+                          </p>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground mt-2 text-xs">
+                      No 6/8 relationship is present for {selectedPlanet} at this timestamp.
+                    </p>
+                  )
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-xs">
+                    Select a planet to show red directional arrows to its 6th/8th sign partner.
+                  </p>
+                )}
+              </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge variant="outline">Natal Moon · {data.natalMoon || "Unavailable"}</Badge>
                 <Badge variant="outline">{data.planets.length} bodies tracked</Badge>
@@ -587,37 +660,42 @@ export default function TradingPage() {
                   <tbody>
                     {data.planets.map((planet) => {
                       const motion = motionFor(planet.speedLongitude);
-                      const hasShadashtaka = shadashtakaPlanets.has(planet.planet);
+                      const shadashtakaWith = shadashtakaPartners.get(planet.planet) ?? [];
                       return (
                         <tr
                           key={planet.planet}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            setSelectedPlanet((current) =>
+                              current === planet.planet ? null : planet.planet,
+                            )
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setSelectedPlanet((current) =>
+                                current === planet.planet ? null : planet.planet,
+                              );
+                            }
+                          }}
                           className={cn(
-                            "border-b last:border-0",
-                            hasShadashtaka && "bg-rose-50/70 dark:bg-rose-950/20",
+                            "hover:bg-muted/40 focus-visible:bg-muted/40 cursor-pointer border-b transition-colors last:border-0 focus-visible:outline-none",
+                            selectedPlanet === planet.planet && "bg-primary/10",
                           )}
                           title={
-                            hasShadashtaka
-                              ? `${planet.planet} is involved in a 6/8 Shadashtaka relationship`
+                            shadashtakaWith.length
+                              ? `${planet.planet} forms a 6/8 Shadashtaka relationship with ${shadashtakaWith.join(", ")}`
                               : undefined
                           }
                         >
-                          <td
-                            className={cn(
-                              "px-2 py-3 align-top font-medium",
-                              hasShadashtaka && "text-rose-700 dark:text-rose-300",
-                            )}
-                          >
-                            <span className="inline-flex items-center gap-2">
-                              {planet.planet}
-                              {hasShadashtaka ? (
-                                <Badge
-                                  variant="outline"
-                                  className="border-rose-300 px-1.5 py-0 text-[9px] text-rose-700 dark:border-rose-700 dark:text-rose-300"
-                                >
-                                  6/8
-                                </Badge>
-                              ) : null}
-                            </span>
+                          <td className="px-2 py-3 align-top font-medium">
+                            <div>{planet.planet}</div>
+                            {shadashtakaWith.length ? (
+                              <div className="text-muted-foreground mt-0.5 text-[10px] font-normal">
+                                6/8 with {shadashtakaWith.join(", ")}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-2 py-3 align-top">
                             <div>

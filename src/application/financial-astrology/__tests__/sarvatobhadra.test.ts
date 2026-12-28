@@ -113,7 +113,13 @@ describe("Sarvatobhadra calculation primitives", () => {
     expect(notes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "trikona", firstPlanet: "Sun", secondPlanet: "Moon" }),
-        expect.objectContaining({ type: "6/8", firstPlanet: "Sun", secondPlanet: "Mars" }),
+        expect.objectContaining({
+          type: "6/8",
+          firstPlanet: "Sun",
+          secondPlanet: "Mars",
+          firstToSecondHouse: 8,
+          secondToFirstHouse: 6,
+        }),
       ]),
     );
   });

@@ -76,6 +76,97 @@ function DrishtiLines({
   );
 }
 
+export type KundliRelationshipArrow = {
+  type: "6/8" | "trikona";
+  firstPlanet: string;
+  secondPlanet: string;
+  firstToSecondHouse: 5 | 6 | 8 | 9;
+  secondToFirstHouse: 5 | 6 | 8 | 9;
+};
+
+function RelationshipLines({
+  planets,
+  activePlanet,
+  relationships,
+  posMap,
+}: {
+  planets: ChartPlanetGlyph[];
+  activePlanet: string | null;
+  relationships: KundliRelationshipArrow[];
+  posMap: Record<number, { x: number; y: number }>;
+}) {
+  if (!activePlanet) return null;
+
+  const relevant = relationships.filter(
+    (relationship) =>
+      relationship.type === "6/8" &&
+      (relationship.firstPlanet === activePlanet || relationship.secondPlanet === activePlanet),
+  );
+
+  return (
+    <g aria-hidden style={{ pointerEvents: "none" }}>
+      {relevant.map((relationship) => {
+        const isFirst = relationship.firstPlanet === activePlanet;
+        const targetPlanet = isFirst ? relationship.secondPlanet : relationship.firstPlanet;
+        const source = planets.find((planet) => planet.planet === activePlanet);
+        const target = planets.find((planet) => planet.planet === targetPlanet);
+        if (!source?.house || !target?.house) return null;
+        const from = posMap[source.house];
+        const to = posMap[target.house];
+        if (!from || !to || from === to) return null;
+        const distance = isFirst
+          ? relationship.firstToSecondHouse
+          : relationship.secondToFirstHouse;
+        const midX = (from.x + to.x) / 2;
+        const midY = (from.y + to.y) / 2;
+
+        return (
+          <g key={`shadashtaka-${activePlanet}-${targetPlanet}`}>
+            <line
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke="rgba(225,29,72,0.2)"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            <line
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke="#e11d48"
+              strokeWidth="1.15"
+              strokeDasharray="3 1.8"
+              strokeLinecap="round"
+              markerEnd="url(#shadashtaka-arrow)"
+              style={{ animation: "kundli-dash 1.15s linear infinite" }}
+            />
+            <circle
+              cx={midX}
+              cy={midY}
+              r="3.2"
+              fill="var(--background)"
+              stroke="#e11d48"
+              strokeWidth="0.6"
+            />
+            <text
+              x={midX}
+              y={midY + 1.1}
+              textAnchor="middle"
+              fill="#e11d48"
+              style={{ fontSize: "2.1px", fontWeight: 700 }}
+            >
+              {`${distance}H`}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 const SIGN_ABBR = ["Ar", "Ta", "Ge", "Cn", "Le", "Vi", "Li", "Sc", "Sg", "Cp", "Aq", "Pi"] as const;
 
 export type ChartPlanetGlyph = {
@@ -435,19 +526,34 @@ export function NorthIndianKundli({
   chart,
   className,
   planetVoice = false,
+  relationshipArrows = [],
+  selectedPlanet,
+  onPlanetSelect,
 }: {
   chart: NorthChartData;
   className?: string;
   /** D1 only — select a planet to read its condition story below the chart */
   planetVoice?: boolean;
+  /** Optional Gochar relationships to show as an interactive chart overlay. */
+  relationshipArrows?: KundliRelationshipArrow[];
+  /** Controlled selected planet for external tools such as Trading mode. */
+  selectedPlanet?: string | null;
+  onPlanetSelect?: (planet: string | null) => void;
 }) {
   const [story, setStory] = useState<PlanetVoiceMessage | null>(null);
   const [view, setView] = useState<ChartPlanetView>("labels");
   const [activeDr, setActiveDr] = useState<string | null>(null);
   const planets = collectChartPlanets(chart);
+  const activePlanet = selectedPlanet === undefined ? activeDr : selectedPlanet;
 
   const selectPlanet = (glyph: ChartPlanetGlyph) => {
     setStory(planetVoiceForGlyph(glyph));
+  };
+
+  const togglePlanet = (planet: string) => {
+    const next = activePlanet === planet ? null : planet;
+    if (selectedPlanet === undefined) setActiveDr(next);
+    onPlanetSelect?.(next);
   };
 
   return (
@@ -476,11 +582,27 @@ export function NorthIndianKundli({
           >
             <path d="M0,0 L3.2,1.6 L0,3.2 z" className="fill-gold" />
           </marker>
+          <marker
+            id="shadashtaka-arrow"
+            markerWidth="3.5"
+            markerHeight="3.5"
+            refX="2.5"
+            refY="1.75"
+            orient="auto"
+          >
+            <path d="M0,0 L3.5,1.75 L0,3.5 z" fill="#e11d48" />
+          </marker>
           <PlanetOrbDefs />
         </defs>
         <style>{`@keyframes kundli-dash{to{stroke-dashoffset:-8}}`}</style>
         <DiamondFrame />
-        <DrishtiLines planets={planets} activePlanet={activeDr} posMap={NORTH_POS} />
+        <DrishtiLines planets={planets} activePlanet={activePlanet} posMap={NORTH_POS} />
+        <RelationshipLines
+          planets={planets}
+          activePlanet={activePlanet}
+          relationships={relationshipArrows}
+          posMap={NORTH_POS}
+        />
         {Array.from({ length: 12 }, (_, i) => i + 1).map((house) => {
           const pos = NORTH_POS[house]!;
           const glyphs = normalizeGlyphs(chart.houses[String(house)]).map((g) => ({
@@ -517,8 +639,8 @@ export function NorthIndianKundli({
                 y={pos.y + (house === 1 ? 1.2 : 0)}
                 glyphs={glyphs}
                 highlight={house === 1}
-                activePlanet={activeDr}
-                onPlanetClick={(pl) => setActiveDr((cur) => (cur === pl ? null : pl))}
+                activePlanet={activePlanet}
+                onPlanetClick={togglePlanet}
                 view={view}
               />
             </g>
@@ -526,10 +648,10 @@ export function NorthIndianKundli({
         })}
       </svg>
       <ChartLegend planetVoice={planetVoice} view={view} />
-      {activeDr && !planetVoice ? (
+      {activePlanet && !planetVoice ? (
         <p className="text-muted-foreground mt-2 text-center text-[11px]">
-          Showing drishti for <span className="text-foreground font-medium">{activeDr}</span>. Tap
-          again to clear.
+          Showing drishti{relationshipArrows.length ? " and 6/8 relationships" : ""} for{" "}
+          <span className="text-foreground font-medium">{activePlanet}</span>. Tap again to clear.
         </p>
       ) : !planetVoice ? (
         <p className="text-muted-foreground mt-2 text-center text-[11px]">
