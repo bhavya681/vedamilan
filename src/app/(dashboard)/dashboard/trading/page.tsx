@@ -245,6 +245,15 @@ export default function TradingPage() {
         : [],
     [data],
   );
+  const shadashtakaPlanets = useMemo(
+    () =>
+      new Set(
+        relationshipNotes
+          .filter((note) => note.type === "6/8")
+          .flatMap((note) => [note.firstPlanet, note.secondPlanet]),
+      ),
+    [relationshipNotes],
+  );
 
   function moveBy(minutes: number) {
     setPlaying(false);
@@ -578,9 +587,38 @@ export default function TradingPage() {
                   <tbody>
                     {data.planets.map((planet) => {
                       const motion = motionFor(planet.speedLongitude);
+                      const hasShadashtaka = shadashtakaPlanets.has(planet.planet);
                       return (
-                        <tr key={planet.planet} className="border-b last:border-0">
-                          <td className="px-2 py-3 align-top font-medium">{planet.planet}</td>
+                        <tr
+                          key={planet.planet}
+                          className={cn(
+                            "border-b last:border-0",
+                            hasShadashtaka && "bg-rose-50/70 dark:bg-rose-950/20",
+                          )}
+                          title={
+                            hasShadashtaka
+                              ? `${planet.planet} is involved in a 6/8 Shadashtaka relationship`
+                              : undefined
+                          }
+                        >
+                          <td
+                            className={cn(
+                              "px-2 py-3 align-top font-medium",
+                              hasShadashtaka && "text-rose-700 dark:text-rose-300",
+                            )}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              {planet.planet}
+                              {hasShadashtaka ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-rose-300 px-1.5 py-0 text-[9px] text-rose-700 dark:border-rose-700 dark:text-rose-300"
+                                >
+                                  6/8
+                                </Badge>
+                              ) : null}
+                            </span>
+                          </td>
                           <td className="px-2 py-3 align-top">
                             <div>
                               {planet.sign} {formatDegree(planet.degreeInSign)}
