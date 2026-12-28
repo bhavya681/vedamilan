@@ -257,6 +257,8 @@ export function calculateSarvatobhadraRelationshipNotes(
       const first = valid[index];
       const second = valid[nextIndex];
       if (!first || !second) continue;
+      const firstPlanet = first.planet;
+      const secondPlanet = second.planet;
       const firstSignIndex = signIndexFromLongitude(first.longitude);
       const secondSignIndex = signIndexFromLongitude(second.longitude);
       const distance = (secondSignIndex - firstSignIndex + 12) % 12;
@@ -272,14 +274,14 @@ export function calculateSarvatobhadraRelationshipNotes(
       const secondSign = SIDEREAL_SIGNS[secondSignIndex] ?? "Unknown";
       notes.push({
         type,
-        firstPlanet: first.planet,
-        secondPlanet: second.planet,
+        firstPlanet,
+        secondPlanet,
         firstSign,
         secondSign,
         description:
           type === "6/8"
-            ? `${first.planet} in ${firstSign} and ${second.planet} in ${secondSign} form a 6/8 sign relationship.`
-            : `${first.planet} in ${firstSign} and ${second.planet} in ${secondSign} form a 5/9 trine relationship.`,
+            ? `${firstPlanet} in ${firstSign} and ${secondPlanet} in ${secondSign} form a 6/8 sign relationship.`
+            : `${firstPlanet} in ${firstSign} and ${secondPlanet} in ${secondSign} form a 5/9 trine relationship.`,
       });
     }
   }
