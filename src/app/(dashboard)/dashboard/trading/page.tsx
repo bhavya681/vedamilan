@@ -32,6 +32,10 @@ import {
   type FinancialCommodity,
 } from "@/application/financial-astrology/rule-library";
 import { evaluateFinancialResearch } from "@/application/financial-astrology/analysis";
+import {
+  calculateSarvatobhadraRelationshipNotes,
+  type SarvatobhadraRelationshipNote,
+} from "@/application/financial-astrology/sarvatobhadra";
 import { readTradingTime, writeTradingTime } from "@/lib/workspace/trading-time";
 
 type TradingPlanet = {
@@ -94,6 +98,49 @@ function motionFor(speed: number) {
     return { label: "Stationary", className: "text-amber-700 dark:text-amber-300" };
   if (speed < 0) return { label: "Retrograde", className: "text-rose-700 dark:text-rose-300" };
   return { label: "Direct", className: "text-emerald-700 dark:text-emerald-300" };
+}
+
+function TransitRelationshipNotes({ notes }: { notes: SarvatobhadraRelationshipNote[] }) {
+  return (
+    <GlassCard className="space-y-3 p-4 sm:p-5">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-display text-lg sm:text-xl">Transit relationship notes</h2>
+          <Badge variant="outline">Gochar research</Badge>
+        </div>
+        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+          The current sidereal Gochar is checked for 6/8 Shadashtaka and 5/9 Trikona relationships.
+          These are observation notes, not automatic bullish or bearish signals.
+        </p>
+      </div>
+      {notes.length ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {notes.map((note) => (
+            <div
+              key={`${note.type}-${note.firstPlanet}-${note.secondPlanet}`}
+              className="border-border/50 bg-muted/15 rounded-xl border p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="secondary">
+                  {note.type === "6/8" ? "6/8 · Shadashtaka" : "5/9 · Trikona"}
+                </Badge>
+                <span className="text-muted-foreground text-[10px]">
+                  {note.firstPlanet} · {note.secondPlanet}
+                </span>
+              </div>
+              <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                {note.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="border-border/50 text-muted-foreground rounded-xl border border-dashed p-3 text-xs">
+          No 6/8 or Trikona relationship is present among the current Gochar planets.
+        </p>
+      )}
+    </GlassCard>
+  );
 }
 
 export default function TradingPage() {
@@ -183,6 +230,20 @@ export default function TradingPage() {
           })
         : null,
     [commodity, data],
+  );
+  const relationshipNotes = useMemo(
+    () =>
+      data
+        ? calculateSarvatobhadraRelationshipNotes(
+            data.planets.map((planet) => ({
+              planet: planet.planet,
+              longitude: planet.longitude,
+              speedLongitude: planet.speedLongitude,
+              isRetrograde: planet.isRetrograde,
+            })),
+          )
+        : [],
+    [data],
   );
 
   function moveBy(minutes: number) {
@@ -459,6 +520,8 @@ export default function TradingPage() {
               </div>
             </GlassCard>
           ) : null}
+
+          <TransitRelationshipNotes notes={relationshipNotes} />
 
           <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <GlassCard className="min-w-0 space-y-3 p-4 sm:p-5">
